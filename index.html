@@ -13,8 +13,6 @@
             --card-bg: #ffffff;
             --text: #333;
             --border: #ddd;
-            --danger: #dc3545;
-            --success: #28a745;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -27,75 +25,134 @@
             text-align: center;
             margin-bottom: 20px;
         }
-        
-        /* Add Item Form Styles */
-        .add-item-container {
-            background-color: var(--card-bg);
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            margin-bottom: 20px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        }
-        .add-item-container h3 {
-            margin-top: 0;
-            margin-bottom: 15px;
-            font-size: 16px;
-            color: var(--primary);
-        }
-        .form-row {
+
+        /* Top Search and Add Button Container */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            background-color: var(--bg);
+            padding: 10px 0;
+            z-index: 100;
             display: flex;
             gap: 10px;
-            margin-bottom: 10px;
-            flex-wrap: wrap;
         }
-        .form-row input {
-            flex: 1;
-            min-width: 200px;
+        .search-input-wrapper {
+            position: relative;
+            flex-grow: 1;
+        }
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 15px 15px 15px 40px; /* Space for icon */
+            font-size: 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        .search-input-wrapper input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #888;
+            font-size: 18px;
+        }
+        .btn-add-icon {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 54px;
+            height: 54px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .btn-add-icon:hover {
+            background-color: #004494;
+        }
+
+        /* Modal (Popup) Styles */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.5); 
+        }
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: 15% auto; 
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h3 {
+            margin: 0;
+            color: var(--primary);
+        }
+        .close-btn {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .close-btn:hover {
+            color: #000;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .form-group input {
+            width: 100%;
             padding: 12px;
             font-size: 14px;
             border: 1px solid var(--border);
             border-radius: 6px;
             box-sizing: border-box;
         }
-        .form-row input:focus {
+        .form-group input:focus {
             outline: none;
             border-color: var(--primary);
         }
-        .btn-add {
+        .btn-save {
             background-color: var(--primary);
             color: white;
             border: none;
-            padding: 12px 20px;
+            padding: 12px;
             border-radius: 6px;
             font-weight: bold;
             cursor: pointer;
-            transition: background 0.2s;
             width: 100%;
-        }
-        .btn-add:hover {
-            background-color: #004494;
-        }
-
-        /* Search Styles */
-        .search-container {
-            position: sticky;
-            top: 0;
-            background-color: var(--bg);
-            padding: 10px 0;
-            z-index: 100;
-        }
-        input[type="text"].search-input {
-            width: 100%;
-            padding: 15px;
             font-size: 16px;
-            border: 2px solid var(--border);
-            border-radius: 8px;
-            box-sizing: border-box;
         }
-        input[type="text"].search-input:focus {
-            outline: none;
-            border-color: var(--primary);
+        .btn-save:hover {
+            background-color: #004494;
         }
 
         /* Grid and Cards */
@@ -118,33 +175,12 @@
             border: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            position: relative;
-        }
-        .item-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 10px;
         }
         .item-name {
             font-weight: 600;
             font-size: 14px;
+            margin-bottom: 15px;
             flex-grow: 1;
-            padding-right: 10px;
-        }
-        .btn-delete {
-            background-color: #ffe6e6;
-            color: var(--danger);
-            border: 1px solid #ffcccc;
-            border-radius: 4px;
-            padding: 4px 8px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .btn-delete:hover {
-            background-color: var(--danger);
-            color: white;
         }
         
         /* Barcode Styles */
@@ -170,25 +206,39 @@
 
     <div class="header">
         <h1>Barcode Display</h1>
-        <p>Add, search, and scan supply codes</p>
     </div>
 
-    <!-- Add New Item Form -->
-    <div class="add-item-container">
-        <h3>Add New Item</h3>
-        <div class="form-row">
-            <input type="text" id="newItemName" placeholder="Item Name (e.g., MASKS ANESTHESIA...)">
-            <input type="text" id="newItemCode" placeholder="Code (e.g., 3020250046)">
+    <!-- Top Search and Add Button -->
+    <div class="top-bar">
+        <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search by item name or code..." onkeyup="filterItems()">
         </div>
-        <button class="btn-add" onclick="addNewItem()">+ Add Item to List</button>
+        <button class="btn-add-icon" onclick="openModal()" title="Add New Item">+</button>
     </div>
 
-    <div class="search-container">
-        <input type="text" class="search-input" id="searchInput" placeholder="Search by item name or code..." onkeyup="filterItems()">
-    </div>
-
+    <!-- Main Grid -->
     <div class="grid" id="itemList">
         <!-- Items will be injected here -->
+    </div>
+
+    <!-- Add Item Popup Modal -->
+    <div id="addItemModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Item</h3>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>Item Name</label>
+                <input type="text" id="newItemName" placeholder="e.g., MASKS ANESTHESIA...">
+            </div>
+            <div class="form-group">
+                <label>Code</label>
+                <input type="text" id="newItemCode" placeholder="e.g., 3020250046">
+            </div>
+            <button class="btn-save" onclick="addNewItem()">Save Item</button>
+        </div>
     </div>
 
     <script>
@@ -245,6 +295,26 @@
 
         const itemList = document.getElementById('itemList');
         const searchInput = document.getElementById('searchInput');
+        const modal = document.getElementById('addItemModal');
+
+        // Modal Logic
+        function openModal() {
+            modal.style.display = "block";
+            document.getElementById('newItemName').focus();
+        }
+
+        function closeModal() {
+            modal.style.display = "none";
+            document.getElementById('newItemName').value = '';
+            document.getElementById('newItemCode').value = '';
+        }
+
+        // Close modal if clicking outside the box
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
 
         // Save current array to LocalStorage
         function saveToLocalStorage() {
@@ -270,23 +340,18 @@
                 const card = document.createElement('div');
                 card.className = 'card';
                 
-                // Create unique ID for the SVG barcode
                 const svgId = `barcode-${index}`;
                 
                 card.innerHTML = `
-                    <div class="item-header">
-                        <div class="item-name">${item.name}</div>
-                        <button class="btn-delete" onclick="deleteItem('${item.code}')">Delete</button>
-                    </div>
+                    <div class="item-name">${item.name}</div>
                     <div class="barcode-container">
-                        <!-- SVG element where JsBarcode will draw the barcode -->
                         <svg id="${svgId}"></svg>
                         <div class="code-text">${item.code}</div>
                     </div>
                 `;
                 itemList.appendChild(card);
 
-                // Generate the barcode using JsBarcode
+                // Generate the barcode
                 JsBarcode(`#${svgId}`, item.code, {
                     format: "CODE128",
                     width: 2.5,
@@ -296,7 +361,7 @@
             });
         }
 
-        // Add a new item from the form
+        // Add a new item from the modal
         function addNewItem() {
             const nameInput = document.getElementById('newItemName');
             const codeInput = document.getElementById('newItemCode');
@@ -310,28 +375,15 @@
             }
 
             // Add to array, save, and re-render
-            items.unshift({ name: name, code: code }); // Unshift adds to the top of the list
+            items.unshift({ name: name, code: code }); 
             saveToLocalStorage();
             
-            // Clear inputs
-            nameInput.value = '';
-            codeInput.value = '';
+            // Close modal
+            closeModal();
             
             // Reset search and re-render
             searchInput.value = '';
             renderItems();
-            
-            // Visual feedback
-            nameInput.focus();
-        }
-
-        // Delete an item
-        function deleteItem(codeToDelete) {
-            if (confirm("Are you sure you want to delete this item?")) {
-                items = items.filter(item => item.code !== codeToDelete);
-                saveToLocalStorage();
-                filterItems(); // Re-render with current search text
-            }
         }
 
         // Filter logic
