@@ -25,7 +25,8 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg);
             color: var(--text-main);
-            padding-bottom: 50px;
+            padding-bottom: 30px;
+            -webkit-text-size-adjust: 100%;
         }
 
         /* --- Top Sticky Header --- */
@@ -33,60 +34,60 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            background-color: rgba(248, 250, 252, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+            background-color: rgba(248, 250, 252, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border);
-            padding: 15px 20px;
+            padding: 12px;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 10px;
         }
 
         .header-top {
             display: flex;
-            gap: 12px;
+            gap: 8px;
             align-items: center;
         }
 
         .search-box {
             position: relative;
             flex-grow: 1;
+            min-width: 0; /* Prevents flex overflow */
         }
 
         .search-box input {
             width: 100%;
-            padding: 14px 14px 14px 44px;
-            font-size: 16px;
+            padding: 10px 10px 10px 36px;
+            font-size: 15px;
             border: 2px solid var(--border);
-            border-radius: 10px;
+            border-radius: 8px;
             background: var(--card-bg);
-            transition: all 0.2s;
+            transition: border-color 0.2s;
         }
 
         .search-box input:focus {
             outline: none;
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
         }
 
         .search-box svg {
             position: absolute;
-            left: 14px;
+            left: 10px;
             top: 50%;
             transform: translateY(-50%);
             fill: var(--text-muted);
-            width: 20px;
-            height: 20px;
+            width: 18px;
+            height: 18px;
         }
 
         .btn-icon {
             background-color: var(--primary);
             color: white;
             border: none;
-            border-radius: 10px;
-            width: 52px;
-            height: 52px;
+            border-radius: 8px;
+            width: 44px;
+            height: 44px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -95,7 +96,7 @@
             flex-shrink: 0;
         }
         .btn-icon:hover { background-color: var(--primary-hover); }
-        .btn-icon svg { width: 24px; height: 24px; fill: white; }
+        .btn-icon svg { width: 20px; height: 20px; fill: white; }
 
         .btn-warning { background-color: var(--warning); }
         .btn-warning:hover { background-color: #d97706; }
@@ -103,51 +104,64 @@
         /* --- Kit Toolbar --- */
         .kit-toolbar {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
             background: var(--card-bg);
-            padding: 10px;
-            border-radius: 10px;
+            padding: 8px;
+            border-radius: 8px;
             border: 1px solid var(--border);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
         }
 
         .kit-toolbar select {
             flex-grow: 1;
-            padding: 10px 14px;
-            font-size: 15px;
+            min-width: 0; /* Allows select to shrink below content size */
+            padding: 10px;
+            font-size: 14px;
             font-weight: 600;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 6px;
             background-color: var(--bg);
             color: var(--text-main);
             cursor: pointer;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
             appearance: none;
             background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
             background-repeat: no-repeat;
-            background-position: right 14px top 50%;
-            background-size: 12px auto;
+            background-position: right 10px top 50%;
+            background-size: 10px auto;
         }
 
         .btn-manage {
             background-color: var(--bg);
             border: 1px solid var(--border);
-            padding: 10px 16px;
-            border-radius: 8px;
+            padding: 10px 12px;
+            border-radius: 6px;
             font-weight: 600;
+            font-size: 14px;
             color: var(--text-main);
             cursor: pointer;
-            transition: all 0.2s;
             white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
         }
         .btn-manage:hover { background-color: var(--border); }
+
+        /* Hide text on very small screens for the manage button */
+        @media (max-width: 400px) {
+            .btn-manage span { display: none; }
+            .btn-manage { padding: 10px; }
+        }
 
         /* --- Main Grid --- */
         .grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 20px;
-            padding: 20px;
+            gap: 15px;
+            padding: 15px;
             max-width: 1400px;
             margin: 0 auto;
         }
@@ -158,49 +172,40 @@
         /* --- Item Cards --- */
         .card {
             background: var(--card-bg);
-            border-radius: 12px;
-            padding: 16px;
+            border-radius: 10px;
+            padding: 14px;
             border: 1px solid var(--border);
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
             display: flex;
             flex-direction: column;
-            position: relative;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
         }
 
         .card-header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 12px;
-            margin-bottom: 16px;
+            gap: 10px;
+            margin-bottom: 12px;
         }
 
         .item-name {
-            font-weight: 600;
-            font-size: 15px;
-            line-height: 1.4;
+            font-weight: 700;
+            font-size: 14px;
+            line-height: 1.3;
             color: var(--text-main);
             flex-grow: 1;
+            word-break: break-word;
         }
 
         .btn-assign {
             background-color: var(--bg);
             border: 1px solid var(--border);
             color: var(--text-muted);
-            padding: 6px 12px;
+            padding: 6px 10px;
             border-radius: 6px;
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            transition: all 0.2s;
             flex-shrink: 0;
         }
         .btn-assign:hover {
@@ -211,11 +216,12 @@
 
         .barcode-box {
             background-color: #ffffff; 
-            padding: 16px;
+            padding: 12px 10px;
             border-radius: 8px;
             text-align: center;
             border: 2px dashed var(--border);
             margin-top: auto;
+            overflow: hidden; /* Prevents barcode overflow */
         }
 
         .barcode-box svg {
@@ -225,11 +231,12 @@
 
         .code-text {
             font-family: "Courier New", Courier, monospace;
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 700;
             color: var(--text-main);
             margin-top: 8px;
-            letter-spacing: 2px;
+            letter-spacing: 1px; /* Reduced spacing to prevent overflow */
+            word-break: break-all;
         }
 
         /* --- Modals --- */
@@ -242,21 +249,21 @@
             backdrop-filter: blur(4px);
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 15px;
         }
 
-        .modal.active {
-            display: flex;
-        }
+        .modal.active { display: flex; }
 
         .modal-content {
             background-color: var(--card-bg);
-            border-radius: 16px;
+            border-radius: 12px;
             width: 100%;
-            max-width: 440px;
-            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
-            overflow: hidden;
+            max-width: 400px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
             animation: modalIn 0.2s ease-out;
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
         }
 
         @keyframes modalIn {
@@ -268,14 +275,14 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 20px;
+            padding: 15px 20px;
             border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
         }
 
         .modal-header h3 {
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 700;
-            color: var(--text-main);
         }
 
         .close-btn {
@@ -286,32 +293,29 @@
             cursor: pointer;
             line-height: 1;
         }
-        .close-btn:hover { color: var(--danger); }
 
         .modal-body {
             padding: 20px;
-            max-height: 60vh;
             overflow-y: auto;
         }
 
         .form-group {
-            margin-bottom: 16px;
+            margin-bottom: 15px;
         }
 
         .form-group label {
             display: block;
             margin-bottom: 6px;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
-            color: var(--text-main);
         }
 
         .form-group input, .form-group select {
             width: 100%;
-            padding: 12px;
+            padding: 10px 12px;
             font-size: 15px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 6px;
             background-color: var(--bg);
         }
         .form-group input:focus, .form-group select:focus {
@@ -324,13 +328,12 @@
             background-color: var(--primary);
             color: white;
             border: none;
-            padding: 14px;
-            border-radius: 8px;
+            padding: 12px;
+            border-radius: 6px;
             font-weight: 600;
-            font-size: 16px;
+            font-size: 15px;
             cursor: pointer;
             width: 100%;
-            transition: background 0.2s;
         }
         .btn-primary:hover { background-color: var(--primary-hover); }
 
@@ -341,25 +344,24 @@
             align-items: center;
             padding: 12px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 6px;
             margin-bottom: 10px;
             background-color: var(--bg);
         }
-        .manage-list-item strong { display: block; font-size: 15px; }
-        .manage-list-item span { font-size: 13px; color: var(--text-muted); }
+        .manage-list-item strong { display: block; font-size: 14px; }
+        .manage-list-item span { font-size: 12px; color: var(--text-muted); }
         .btn-delete { 
             background-color: #fee2e2; color: var(--danger); border: none; 
-            padding: 8px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;
+            padding: 6px 10px; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 13px;
         }
-        .btn-delete:hover { background-color: var(--danger); color: white; }
 
         .empty-state {
             grid-column: 1 / -1;
             text-align: center;
-            padding: 40px;
+            padding: 40px 20px;
             color: var(--text-muted);
-            font-size: 16px;
         }
+        .empty-state h3 { margin-bottom: 8px; color: var(--text-main); }
     </style>
 </head>
 <body>
@@ -369,7 +371,7 @@
         <div class="header-top">
             <div class="search-box">
                 <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                <input type="text" id="searchInput" placeholder="Search medication, supply, or code..." oninput="renderItems()">
+                <input type="text" id="searchInput" placeholder="Search items or codes..." oninput="renderItems()">
             </div>
             <button class="btn-icon" onclick="openModal('addItemModal')" title="Add New Item">
                 <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
@@ -384,7 +386,10 @@
             <select id="activeListSelect" onchange="renderItems()">
                 <option value="ALL">📁 View All Items (Master Directory)</option>
             </select>
-            <button class="btn-manage" onclick="openModal('manageListsModal')">⚙️ Manage Kits</button>
+            <button class="btn-manage" onclick="openModal('manageListsModal')">
+                <svg style="width:16px; height:16px; fill:currentColor;" viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+                <span>Manage Kits</span>
+            </button>
         </div>
     </div>
 
@@ -407,7 +412,7 @@
                     <label>Barcode / Code</label>
                     <input type="text" id="newItemCode" placeholder="e.g., 3020250046">
                 </div>
-                <button class="btn-primary" onclick="addNewItem()">Save to Master Directory</button>
+                <button class="btn-primary" onclick="addNewItem()">Save to Directory</button>
             </div>
         </div>
     </div>
@@ -421,10 +426,10 @@
             </div>
             <div class="modal-body">
                 <div class="form-group" style="display:flex; gap:8px;">
-                    <input type="text" id="newListName" placeholder="New Kit Name (e.g., C-Section)" style="flex-grow:1;">
-                    <button class="btn-primary" style="width:auto; padding: 0 20px;" onclick="createNewList()">Create</button>
+                    <input type="text" id="newListName" placeholder="New Kit Name" style="flex-grow:1;">
+                    <button class="btn-primary" style="width:auto; padding: 0 16px;" onclick="createNewList()">Create</button>
                 </div>
-                <hr style="border:0; border-top: 1px solid var(--border); margin: 20px 0;">
+                <div style="border-top: 1px solid var(--border); margin: 15px 0;"></div>
                 <div id="existingListsContainer"></div>
             </div>
         </div>
@@ -438,7 +443,7 @@
                 <button class="close-btn" onclick="closeModal('assignKitModal')">&times;</button>
             </div>
             <div class="modal-body">
-                <p style="margin-bottom: 15px; color: var(--text-muted);">Select an operation kit to add this item to.</p>
+                <p style="margin-bottom: 12px; font-size: 14px; color: var(--text-muted);">Select an operation kit to add this item to.</p>
                 <div class="form-group">
                     <select id="assignListSelect"></select>
                 </div>
@@ -448,19 +453,13 @@
     </div>
 
     <script>
-        // --- MASTER DATA SETUP ---
-        // Note: To save space in this prompt, I am including a sample. 
-        // Your previously saved full list in LocalStorage will automatically merge and load below.
+        // Note: The master list is preserved in your browser's local storage. 
+        // This array only populates if local storage is empty.
         const defaultItems = [
             { name: "ROBINUL- 0.2MG AMP 1ml-1'S", code: "6720330003" },
             { name: "AVOCAINE 10% SPR 50 ML", code: "6720240001" },
             { name: "ARONEP(ADRENALINE) 1MG/1ML AMP 1'S", code: "6680140017" },
-            { name: "VENTOLIN 100 MCG MDI 200'S", code: "6680110018" },
-            { name: "MASKS ANESTHESIA ADULT LARGE SIZE 5 STERILE DISPOSABLE", code: "3020250046" },
-            { name: "MASKS ANESTHESIA ADULT MEDIUM SIZE 4 STERILE DISPOSABLE", code: "3020250048" },
-            { name: "BLADE VIDEO LARYNGOSCOPE FOR MCGRATH MAC HANDLE SIZE 2 STERILE DISPOSABLE", code: "3192113999" },
-            { name: "SYRINGE PLUNGER LUER LOCK 50-60ML W/O NEEDLE INDIVIDUAL PEEL BACK WRAP STERILE DISPOSABLE", code: "3020210074" },
-            { name: "CANNULA IV WITH LUER LOCK WINGS AND NOTCH NEEDLE 22GX25MM BLUE STERILE DISPOSABLE", code: "3020230354" }
+            { name: "VENTOLIN 100 MCG MDI 200'S", code: "6680110018" }
         ];
 
         const ITEMS_KEY = 'customMedicalItems_v5';
@@ -472,7 +471,6 @@
         let customLists = JSON.parse(localStorage.getItem(LISTS_KEY)) || [];
         let itemToAssign = null;
 
-        // --- CORE FUNCTIONS ---
         function saveData() {
             localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
             localStorage.setItem(LISTS_KEY, JSON.stringify(customLists));
@@ -530,7 +528,7 @@
             if (filtered.length === 0) {
                 container.innerHTML = `<div class="empty-state">
                     <h3>No items found</h3>
-                    <p>${activeListId !== 'ALL' ? 'This kit is empty. Go back to the Master Directory to add items.' : 'Try adjusting your search.'}</p>
+                    <p>${activeListId !== 'ALL' ? 'This kit is empty.' : 'Try adjusting your search.'}</p>
                 </div>`;
                 return;
             }
@@ -540,7 +538,6 @@
                 const card = document.createElement('div');
                 card.className = 'card';
                 
-                // Hide "Add to Kit" button if we are already viewing a specific kit
                 const assignBtnHtml = activeListId === 'ALL' 
                     ? `<button class="btn-assign" onclick="promptAddToKit('${item.code}')">+ Kit</button>` 
                     : '';
@@ -558,12 +555,15 @@
                 container.appendChild(card);
 
                 JsBarcode(`#${svgId}`, item.code, {
-                    format: "CODE128", width: 2, height: 70, displayValue: false, margin: 0
+                    format: "CODE128", 
+                    width: 1.5, // Reduced width for better mobile fit
+                    height: 60, 
+                    displayValue: false, 
+                    margin: 0
                 });
             });
         }
 
-        // --- KIT MANAGEMENT ---
         function createNewList() {
             const nameInput = document.getElementById('newListName');
             const name = nameInput.value.trim();
@@ -589,7 +589,7 @@
         function renderManageListsUI() {
             const container = document.getElementById('existingListsContainer');
             if (customLists.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color:var(--text-muted);">No kits created yet.</p>';
+                container.innerHTML = '<p style="text-align:center; font-size:14px; color:var(--text-muted);">No kits created yet.</p>';
                 return;
             }
             container.innerHTML = '';
@@ -607,7 +607,6 @@
             });
         }
 
-        // --- ASSIGN ITEM ---
         function promptAddToKit(code) {
             if (customLists.length === 0) {
                 alert("You haven't created any Operation Kits yet. Click 'Manage Kits' to create one first.");
@@ -625,9 +624,10 @@
                 if (!list.codes.includes(itemToAssign)) {
                     list.codes.push(itemToAssign);
                     saveData();
-                    // Quick visual feedback
+                    
+                    // Simple Toast Notification
                     const toast = document.createElement('div');
-                    toast.style.cssText = "position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:white; padding:12px 24px; border-radius:8px; font-weight:bold; z-index:9999; box-shadow:0 4px 12px rgba(0,0,0,0.15);";
+                    toast.style.cssText = "position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:white; padding:10px 20px; border-radius:6px; font-weight:bold; font-size:14px; z-index:9999; box-shadow:0 4px 12px rgba(0,0,0,0.15); white-space:nowrap;";
                     toast.innerText = "✅ Added to " + list.name;
                     document.body.appendChild(toast);
                     setTimeout(() => toast.remove(), 2000);
@@ -639,7 +639,6 @@
             itemToAssign = null;
         }
 
-        // --- UI UTILS ---
         function openModal(id) {
             document.getElementById(id).classList.add('active');
             if(id === 'manageListsModal') renderManageListsUI();
