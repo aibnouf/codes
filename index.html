@@ -14,7 +14,7 @@
     <!-- Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
     
-    <!-- Load Static Master Items (Used as the initial seed for the database) -->
+    <!-- Load Static Master Items -->
     <script src="items.js"></script>
 
     <!-- Firebase SDK -->
@@ -109,15 +109,15 @@
         .manage-list-item { display: flex; justify-content: space-between; padding: 10px; border: 1px solid var(--border); margin-bottom: 8px; border-radius: 6px; align-items: center;}
         .btn-delete-kit { background: #fee2e2; color: var(--danger); border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
 
-        /* --- Custom Toast Notifications --- */
-        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 400px; pointer-events: none; }
-        .toast { background: #1e293b; color: white; padding: 12px 16px; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); display: flex; align-items: center; gap: 10px; animation: slideDown 0.3s ease-out forwards; opacity: 0; transform: translateY(-20px); font-weight: 500; font-size: 14px;}
+        /* --- Custom Toast Notifications (Moved to bottom for better UX) --- */
+        #toast-container { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 400px; pointer-events: none; }
+        .toast { background: #1e293b; color: white; padding: 12px 16px; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2); display: flex; align-items: center; gap: 10px; animation: slideUp 0.3s ease-out forwards; opacity: 0; transform: translateY(20px); font-weight: 500; font-size: 14px;}
         .toast.error { background: var(--danger); }
         .toast.success { background: var(--success); }
         .toast.warning { background: var(--warning); }
         .toast svg { width: 20px; height: 20px; fill: white; }
-        @keyframes slideDown { to { opacity: 1; transform: translateY(0); } }
-        @keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(10px); } }
     </style>
 </head>
 <body>
@@ -161,7 +161,6 @@
         </div>
     </div>
 
-    <!-- Add Item Modal -->
     <div id="addItemModal" class="modal">
         <div class="modal-content">
             <div class="modal-header"><h3>Add New Item</h3><button class="close-btn" onclick="closeModal('addItemModal')">&times;</button></div>
@@ -173,7 +172,6 @@
         </div>
     </div>
 
-    <!-- Edit Item Modal -->
     <div id="editItemModal" class="modal">
         <div class="modal-content">
             <div class="modal-header"><h3>Edit Item</h3><button class="close-btn" onclick="closeModal('editItemModal')">&times;</button></div>
@@ -214,7 +212,7 @@
 
     <script>
         // --- 1. STATE & DATA ---
-        let masterItems = []; // This will now hold everything from Firebase
+        let masterItems = []; 
         let customLists = []; 
         let isAdmin = false;
         let itemToAssign = null;
@@ -233,7 +231,7 @@
             setTimeout(() => { toast.style.animation = 'fadeOut 0.3s ease-in forwards'; setTimeout(() => toast.remove(), 300); }, 3000);
         }
 
-        // --- 3. FIREBASE SYNC (WITH INITIAL SEEDING) ---
+        // --- 3. FIREBASE SYNC ---
         window.addEventListener('firebase-ready', () => {
             const db = window.db;
             const doc = window.doc;
@@ -245,18 +243,15 @@
                     customLists = data.customLists || [];
                     masterItems = data.masterItems || [];
 
-                    // IF MASTER ITEMS IS EMPTY, SEED IT FROM items.js
                     if (masterItems.length === 0 && typeof defaultItems !== 'undefined') {
                         console.log("Seeding initial items to Firebase...");
                         masterItems = [...defaultItems];
-                        saveToCloud();
+                        window.setDoc(doc(db, 'app_data', 'main_state'), { customLists: [], masterItems: masterItems });
                     }
                 } else {
-                    // Brand new database
                     customLists = [];
                     masterItems = typeof defaultItems !== 'undefined' ? [...defaultItems] : [];
-                    window.setDoc(doc(db, 'app_data', 'main_state'), { customLists: [], masterItems: masterItems })
-                        .catch(e => console.log("Init error:", e));
+                    window.setDoc(doc(db, 'app_data', 'main_state'), { customLists: [], masterItems: masterItems });
                 }
                 renderListDropdowns();
                 renderItems();
@@ -264,16 +259,18 @@
             });
         });
 
+        // Robust save function that returns true/false
         async function saveToCloud() {
-            if (!isAdmin) return showToast("Only Admin can make changes.", "error");
+            if (!isAdmin) return false; 
             try {
                 await window.setDoc(window.doc(window.db, 'app_data', 'main_state'), { 
                     customLists: customLists,
                     masterItems: masterItems 
                 });
+                return true;
             } catch (e) {
                 console.error("Error saving to cloud:", e);
-                showToast("Failed to save to cloud.", "error");
+                return false;
             }
         }
 
@@ -283,7 +280,7 @@
                 isAdmin = false;
                 document.getElementById('adminBadge').classList.remove('active');
                 showToast("Admin mode disabled.", "info");
-                renderItems(); // Re-render to hide edit/delete buttons
+                renderItems(); 
             } else {
                 document.getElementById('adminPinInput').value = '';
                 openModal('adminPinModal');
@@ -298,7 +295,7 @@
                 document.getElementById('adminBadge').classList.add('active');
                 showToast("Welcome, Admin!", "success");
                 closeModal('adminPinModal');
-                renderItems(); // Re-render to show edit/delete buttons
+                renderItems(); 
             } else {
                 showToast("Incorrect PIN. Try again.", "error");
                 document.getElementById('adminPinInput').value = '';
@@ -331,7 +328,6 @@
                 const card = document.createElement('div');
                 card.className = 'card';
                 
-                // Build action buttons based on Admin status
                 let actionButtons = '';
                 if (isAdmin) {
                     actionButtons += `
@@ -344,7 +340,6 @@
                     `;
                 }
                 
-                // Add "+ Kit" button if in Master Directory view
                 if (activeListId === 'ALL') {
                     actionButtons += `<button class="btn-assign" onclick="promptAddToKit('${item.code}')">+ Kit</button>`;
                 }
@@ -361,7 +356,7 @@
             });
         }
 
-        // --- 6. CRUD OPERATIONS FOR ITEMS ---
+        // --- 6. CRUD OPERATIONS FOR ITEMS (WITH ROLLBACK) ---
         function openAddItemModal() {
             if (!isAdmin) return showToast("Admin mode required to add items.", "error");
             document.getElementById('newItemName').value = '';
@@ -370,7 +365,7 @@
             setTimeout(() => document.getElementById('newItemName').focus(), 100);
         }
 
-        function addNewItem() {
+        async function addNewItem() {
             if (!isAdmin) return;
             const name = document.getElementById('newItemName').value.trim();
             const code = document.getElementById('newItemCode').value.trim();
@@ -378,12 +373,19 @@
             if (!name || !code) return showToast("Please enter both a name and code.", "error");
             if (masterItems.some(item => item.code === code)) return showToast("An item with this code already exists!", "error");
 
+            // Optimistic UI update
             masterItems.unshift({ name: name, code: code });
-            saveToCloud();
-            closeModal('addItemModal');
-            document.getElementById('searchInput').value = ''; 
-            renderItems();
-            showToast("Item added.", "success");
+            
+            const success = await saveToCloud();
+            if (success) {
+                closeModal('addItemModal');
+                document.getElementById('searchInput').value = ''; 
+                renderItems();
+                showToast("Item added.", "success");
+            } else {
+                masterItems.shift(); // Rollback
+                showToast("Failed to save to cloud.", "error");
+            }
         }
 
         function openEditItemModal(code) {
@@ -397,54 +399,72 @@
             openModal('editItemModal');
         }
 
-        function saveEditedItem() {
+        async function saveEditedItem() {
             if (!isAdmin) return;
             const oldCode = document.getElementById('editOriginalCode').value;
             const newName = document.getElementById('editItemName').value.trim();
             const newCode = document.getElementById('editItemCode').value.trim();
 
             if (!newName || !newCode) return showToast("Name and Code cannot be empty.", "error");
+            if (newCode !== oldCode && masterItems.some(i => i.code === newCode)) return showToast("Another item already uses this code.", "error");
 
-            // Check if new code collides with an existing DIFFERENT item
-            if (newCode !== oldCode && masterItems.some(i => i.code === newCode)) {
-                return showToast("Another item already uses this code.", "error");
-            }
-
-            // Update the Master Item
             const itemIndex = masterItems.findIndex(i => i.code === oldCode);
-            if (itemIndex > -1) {
-                masterItems[itemIndex].name = newName;
-                masterItems[itemIndex].code = newCode;
-            }
+            if (itemIndex === -1) return;
 
-            // If the code changed, we must update it in all Kits too!
+            // Save backups for rollback
+            const originalItem = { ...masterItems[itemIndex] };
+            let kitsModified = [];
+
+            // Apply changes locally
+            masterItems[itemIndex].name = newName;
+            masterItems[itemIndex].code = newCode;
+
             if (oldCode !== newCode) {
-                customLists.forEach(list => {
+                customLists.forEach((list, listIndex) => {
                     const kitIndex = list.codes.indexOf(oldCode);
-                    if (kitIndex > -1) list.codes[kitIndex] = newCode;
+                    if (kitIndex > -1) {
+                        list.codes[kitIndex] = newCode;
+                        kitsModified.push({ listIndex, kitIndex, oldCode });
+                    }
                 });
             }
 
-            saveToCloud();
-            closeModal('editItemModal');
-            renderItems();
-            showToast("Item updated.", "success");
+            const success = await saveToCloud();
+            if (success) {
+                closeModal('editItemModal');
+                renderItems();
+                showToast("Item updated.", "success");
+            } else {
+                // Rollback
+                masterItems[itemIndex] = originalItem;
+                kitsModified.forEach(mod => {
+                    customLists[mod.listIndex].codes[mod.kitIndex] = mod.oldCode;
+                });
+                showToast("Failed to save changes.", "error");
+            }
         }
 
-        function deleteItem(code) {
+        async function deleteItem(code) {
             if (!isAdmin) return;
             if (confirm(`Delete "${code}" from the master list? It will also be removed from all kits.`)) {
-                // Remove from master list
-                masterItems = masterItems.filter(i => i.code !== code);
                 
-                // Remove from all kits
+                const originalMaster = [...masterItems];
+                const originalKits = JSON.parse(JSON.stringify(customLists)); // Deep copy
+
+                masterItems = masterItems.filter(i => i.code !== code);
                 customLists.forEach(list => {
                     list.codes = list.codes.filter(c => c !== code);
                 });
 
-                saveToCloud();
-                renderItems();
-                showToast("Item deleted.", "info");
+                const success = await saveToCloud();
+                if (success) {
+                    renderItems();
+                    showToast("Item deleted.", "info");
+                } else {
+                    masterItems = originalMaster;
+                    customLists = originalKits;
+                    showToast("Failed to delete item.", "error");
+                }
             }
         }
 
@@ -462,15 +482,23 @@
             if (Array.from(mainSelect.options).some(o => o.value === currentSelection)) mainSelect.value = currentSelection;
         }
 
-        function createNewList() {
+        async function createNewList() {
             if (!isAdmin) return showToast("Admin mode required.", "error");
             const name = document.getElementById('newListName').value.trim();
             if (!name) return showToast("Enter a kit name.", "error");
-            customLists.push({ id: 'kit_' + Date.now(), name: name, codes: [] });
-            saveToCloud(); 
-            document.getElementById('newListName').value = '';
-            renderListDropdowns(); 
-            showToast("Kit created.", "success");
+            
+            const newList = { id: 'kit_' + Date.now(), name: name, codes: [] };
+            customLists.push(newList);
+            
+            const success = await saveToCloud();
+            if (success) {
+                document.getElementById('newListName').value = '';
+                renderListDropdowns(); 
+                showToast("Kit created.", "success");
+            } else {
+                customLists.pop(); // Rollback
+                showToast("Failed to create kit.", "error");
+            }
         }
 
         function renderManageListsUI() {
@@ -486,30 +514,50 @@
             });
         }
 
-        function deleteList(id) {
+        async function deleteList(id) {
             if(!isAdmin) return;
             if(confirm("Delete this kit from all devices?")) {
+                
+                const originalKits = [...customLists];
                 customLists = customLists.filter(l => l.id !== id);
-                saveToCloud(); renderListDropdowns(); renderItems();
-                showToast("Kit deleted.", "info");
+                
+                const success = await saveToCloud();
+                if (success) {
+                    renderListDropdowns(); 
+                    renderItems();
+                    showToast("Kit deleted.", "info");
+                } else {
+                    customLists = originalKits;
+                    showToast("Failed to delete kit.", "error");
+                }
             }
         }
 
         function promptAddToKit(code) {
+            if (!isAdmin) return showToast("Admin mode required to modify kits.", "error");
             if (customLists.length === 0) return showToast("Admin must create a kit first.", "error");
+            
             itemToAssign = code; 
             openModal('assignKitModal');
             const sel = document.getElementById('assignListSelect');
             sel.innerHTML = customLists.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
         }
 
-        function confirmAddToKit() {
+        async function confirmAddToKit() {
+            if (!isAdmin) return showToast("Admin mode required.", "error");
             const listId = document.getElementById('assignListSelect').value;
             const list = customLists.find(l => l.id === listId);
+            
             if (list && !list.codes.includes(itemToAssign)) {
                 list.codes.push(itemToAssign); 
-                saveToCloud();
-                showToast("Item added to kit.", "success");
+                
+                const success = await saveToCloud();
+                if (success) {
+                    showToast("Item added to kit.", "success");
+                } else {
+                    list.codes.pop(); // Rollback
+                    showToast("Failed to save to kit.", "error");
+                }
             } else if (list) {
                 showToast("Item is already in this kit.", "warning");
             }
