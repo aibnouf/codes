@@ -1,5 +1,5 @@
 {
-  "name": "Medical Barcode Directory",
+  "name": "MedCodes Directory",
   "short_name": "MedCodes",
   "start_url": "./index.html",
   "display": "standalone",
@@ -7,12 +7,12 @@
   "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3063/3063822.png",
+      "src": "https://cdn-icons-png.flaticon.com/512/8297/8297177.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3063/3063822.png",
+      "src": "https://cdn-icons-png.flaticon.com/512/8297/8297177.png",
       "sizes": "512x512",
       "type": "image/png"
     }
