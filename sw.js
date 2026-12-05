@@ -1,4 +1,4 @@
-const CACHE_NAME = 'med-codes-v2'; // Changed from v1 to v2
+const CACHE_NAME = 'med-codes-v4'; // Changed from v3 to v4
 const ASSETS = [
   './',
   './index.html',
