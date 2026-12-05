@@ -3,693 +3,230 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Medical Barcode & Kit Directory</title>
+    <title>Medical Barcode Directory</title>
+    
+    <!-- PWA Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3063/3063822.png">
+    
+    <!-- Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    
+    <!-- Load the Master Items List first -->
+    <script src="items.js"></script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDmOJtrbQxW4TjRxz1LHasfVljKcDPMaPc",
+            authDomain: "med-codes-app.firebaseapp.com",
+            projectId: "med-codes-app",
+            storageBucket: "med-codes-app.firebasestorage.app",
+            messagingSenderId: "550062824453",
+            appId: "1:550062824453:web:b06fa619e19f18fb4b106c",
+            measurementId: "G-2L3X77P1H5"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        
+        window.db = db;
+        window.doc = doc;
+        window.onSnapshot = onSnapshot;
+        window.setDoc = setDoc;
+        
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+
     <style>
+        /* (Keep all your CSS styles exactly as they are) */
         :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --bg: #f8fafc;
-            --card-bg: #ffffff;
-            --text-main: #1e293b;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
+            --primary: #2563eb; --primary-hover: #1d4ed8; --bg: #f8fafc;
+            --card-bg: #ffffff; --text-main: #1e293b; --text-muted: #64748b;
+            --border: #e2e8f0; --warning: #f59e0b; --danger: #ef4444;
         }
-
         * { box-sizing: border-box; margin: 0; padding: 0; }
-
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg);
-            color: var(--text-main);
-            /* Added extra bottom padding so the last items scroll up fully */
-            padding-bottom: 120px; 
-            -webkit-text-size-adjust: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg); color: var(--text-main);
+            padding-bottom: 120px; -webkit-text-size-adjust: 100%;
         }
-
-        /* --- Top Sticky Header --- */
         .sticky-header {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            background-color: rgba(248, 250, 252, 0.95);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--border);
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
+            position: sticky; top: 0; z-index: 100; background-color: rgba(248, 250, 252, 0.95);
+            backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+            padding: 12px; display: flex; flex-direction: column; gap: 10px;
         }
-
-        .header-top {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-        }
-
-        .search-box {
-            position: relative;
-            flex-grow: 1;
-            min-width: 0;
-        }
-
+        .header-top { display: flex; gap: 8px; align-items: center; }
+        .search-box { position: relative; flex-grow: 1; min-width: 0; }
         .search-box input {
-            width: 100%;
-            padding: 10px 10px 10px 36px;
-            font-size: 15px;
-            border: 2px solid var(--border);
-            border-radius: 8px;
-            background: var(--card-bg);
-            transition: border-color 0.2s;
+            width: 100%; padding: 10px 10px 10px 36px; font-size: 15px;
+            border: 2px solid var(--border); border-radius: 8px; outline: none;
         }
-
-        .search-box input:focus {
-            outline: none;
-            border-color: var(--primary);
-        }
-
-        .search-box svg {
-            position: absolute;
-            left: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            fill: var(--text-muted);
-            width: 18px;
-            height: 18px;
-        }
-
-        .btn-icon {
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            width: 44px;
-            height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background 0.2s;
-            flex-shrink: 0;
-        }
-        .btn-icon:hover { background-color: var(--primary-hover); }
+        .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); fill: var(--text-muted); width: 18px; height: 18px; }
+        .btn-icon { background-color: var(--primary); border: none; border-radius: 8px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
         .btn-icon svg { width: 20px; height: 20px; fill: white; }
-
-        .btn-warning { background-color: var(--warning); }
-        .btn-warning:hover { background-color: #d97706; }
-
-        /* --- Kit Toolbar --- */
-        .kit-toolbar {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            background: var(--card-bg);
-            padding: 8px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
-
-        .kit-toolbar select {
-            flex-grow: 1;
-            min-width: 0;
-            padding: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background-color: var(--bg);
-            color: var(--text-main);
-            cursor: pointer;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            overflow: hidden;
-            appearance: none;
-            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-            background-repeat: no-repeat;
-            background-position: right 10px top 50%;
-            background-size: 10px auto;
-        }
-
-        .btn-manage {
-            background-color: var(--bg);
-            border: 1px solid var(--border);
-            padding: 10px 12px;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 14px;
-            color: var(--text-main);
-            cursor: pointer;
-            white-space: nowrap;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-        .btn-manage:hover { background-color: var(--border); }
-
-        @media (max-width: 400px) {
-            .btn-manage span { display: none; }
-            .btn-manage { padding: 10px; }
-        }
-
-        /* --- Main Grid --- */
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 15px;
-            padding: 15px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
+        
+        .kit-toolbar { display: flex; gap: 8px; align-items: center; background: var(--card-bg); padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
+        .kit-toolbar select { flex-grow: 1; min-width: 0; padding: 10px; font-size: 14px; font-weight: 600; border: 1px solid var(--border); border-radius: 6px; background-color: var(--bg); text-overflow: ellipsis; }
+        .btn-manage { background-color: var(--bg); border: 1px solid var(--border); padding: 10px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        
+        .grid { display: grid; grid-template-columns: 1fr; gap: 15px; padding: 15px; max-width: 1400px; margin: 0 auto; }
         @media (min-width: 768px) { .grid { grid-template-columns: repeat(2, 1fr); } }
         @media (min-width: 1024px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+        
+        .card { background: var(--card-bg); border-radius: 10px; padding: 14px; border: 1px solid var(--border); display: flex; flex-direction: column; }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+        .item-name { font-weight: 700; font-size: 14px; line-height: 1.3; flex-grow: 1; }
+        .btn-assign { background-color: var(--bg); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .barcode-box { background-color: #ffffff; padding: 12px 10px; border-radius: 8px; text-align: center; border: 2px dashed var(--border); margin-top: auto; overflow: hidden; }
+        .code-text { font-family: "Courier New", monospace; font-size: 16px; font-weight: 700; margin-top: 8px; letter-spacing: 1px; }
 
-        /* --- Item Cards --- */
-        .card {
-            background: var(--card-bg);
-            border-radius: 10px;
-            padding: 14px;
-            border: 1px solid var(--border);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .item-name {
-            font-weight: 700;
-            font-size: 14px;
-            line-height: 1.3;
-            color: var(--text-main);
-            flex-grow: 1;
-            word-break: break-word;
-        }
-
-        .btn-assign {
-            background-color: var(--bg);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        .btn-assign:hover {
-            background-color: var(--primary);
-            color: white;
-            border-color: var(--primary);
-        }
-
-        .barcode-box {
-            background-color: #ffffff; 
-            padding: 12px 10px;
-            border-radius: 8px;
-            text-align: center;
-            border: 2px dashed var(--border);
-            margin-top: auto;
-            overflow: hidden;
-        }
-
-        .barcode-box svg {
-            max-width: 100%;
-            height: auto;
-        }
-
-        .code-text {
-            font-family: "Courier New", Courier, monospace;
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--text-main);
-            margin-top: 8px;
-            letter-spacing: 1px;
-            word-break: break-all;
-        }
-
-        /* --- Modals --- */
-        .modal {
-            display: none; 
-            position: fixed; 
-            z-index: 1000; 
-            inset: 0;
-            background-color: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(4px);
-            align-items: center;
-            justify-content: center;
-            padding: 15px;
-        }
-
+        .modal { display: none; position: fixed; z-index: 1000; inset: 0; background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 15px; }
         .modal.active { display: flex; }
-
-        .modal-content {
-            background-color: var(--card-bg);
-            border-radius: 12px;
-            width: 100%;
-            max-width: 400px;
-            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
-            animation: modalIn 0.2s ease-out;
-            display: flex;
-            flex-direction: column;
-            max-height: 90vh;
-        }
-
-        @keyframes modalIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 20px;
-            border-bottom: 1px solid var(--border);
-            flex-shrink: 0;
-        }
-
-        .modal-header h3 {
-            font-size: 16px;
-            font-weight: 700;
-        }
-
-        .close-btn {
-            background: none;
-            border: none;
-            font-size: 24px;
-            color: var(--text-muted);
-            cursor: pointer;
-            line-height: 1;
-        }
-
-        .modal-body {
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .form-group input, .form-group select {
-            width: 100%;
-            padding: 10px 12px;
-            font-size: 15px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background-color: var(--bg);
-        }
-        .form-group input:focus, .form-group select:focus {
-            outline: none;
-            border-color: var(--primary);
-            background-color: white;
-        }
-
-        .btn-primary {
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 15px;
-            cursor: pointer;
-            width: 100%;
-        }
-        .btn-primary:hover { background-color: var(--primary-hover); }
-
-        /* Manage Lists UI */
-        .manage-list-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            margin-bottom: 10px;
-            background-color: var(--bg);
-        }
-        .manage-list-item strong { display: block; font-size: 14px; }
-        .manage-list-item span { font-size: 12px; color: var(--text-muted); }
-        .btn-delete { 
-            background-color: #fee2e2; color: var(--danger); border: none; 
-            padding: 6px 10px; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 13px;
-        }
-
-        .empty-state {
-            grid-column: 1 / -1;
-            text-align: center;
-            padding: 40px 20px;
-            color: var(--text-muted);
-        }
-        .empty-state h3 { margin-bottom: 8px; color: var(--text-main); }
+        .modal-content { background-color: var(--card-bg); border-radius: 12px; width: 100%; max-width: 400px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+        .modal-header { display: flex; justify-content: space-between; padding: 15px 20px; border-bottom: 1px solid var(--border); }
+        .close-btn { background: none; border: none; font-size: 24px; cursor: pointer; }
+        .modal-body { padding: 20px; overflow-y: auto; }
+        .form-group { margin-bottom: 15px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
+        .btn-primary { background-color: var(--primary); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: 600; width: 100%; cursor: pointer; }
+        
+        .admin-badge { display: none; background: #10b981; color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 5px; vertical-align: middle; }
+        .admin-badge.active { display: inline-block; }
+        .manage-list-item { display: flex; justify-content: space-between; padding: 10px; border: 1px solid var(--border); margin-bottom: 8px; border-radius: 6px; align-items: center;}
+        .btn-delete { background: #fee2e2; color: var(--danger); border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
     </style>
 </head>
 <body>
 
-    <!-- Sticky Header -->
     <div class="sticky-header">
         <div class="header-top">
             <div class="search-box">
                 <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                 <input type="text" id="searchInput" placeholder="Search items or codes..." oninput="renderItems()">
             </div>
-            <button class="btn-icon" onclick="openModal('addItemModal')" title="Add New Item">
-                <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-            </button>
-            <button class="btn-icon btn-warning" onclick="resetData()" title="Reset Master List">
-                <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            <button class="btn-icon" onclick="toggleAdmin()" title="Admin Login" style="background: var(--warning);">
+                <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             </button>
         </div>
-        
-        <!-- Kit Selector -->
         <div class="kit-toolbar">
             <select id="activeListSelect" onchange="renderItems()">
                 <option value="ALL">📁 View All Items (Master Directory)</option>
             </select>
             <button class="btn-manage" onclick="openModal('manageListsModal')">
-                <svg style="width:16px; height:16px; fill:currentColor;" viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
-                <span>Manage Kits</span>
+                ⚙️ Kits <span id="adminBadge" class="admin-badge">ADMIN</span>
             </button>
         </div>
     </div>
 
-    <!-- Main Grid -->
-    <div class="grid" id="itemList"></div>
-
-    <!-- Modal: Add New Item -->
-    <div id="addItemModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Add New Item</h3>
-                <button class="close-btn" onclick="closeModal('addItemModal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label>Item Name</label>
-                    <input type="text" id="newItemName" placeholder="e.g., SURGICAL GLOVES...">
-                </div>
-                <div class="form-group">
-                    <label>Barcode / Code</label>
-                    <input type="text" id="newItemCode" placeholder="e.g., 3020250046">
-                </div>
-                <button class="btn-primary" onclick="addNewItem()">Save to Directory</button>
-            </div>
-        </div>
+    <div class="grid" id="itemList">
+        <p style="text-align:center; grid-column:1/-1; padding:20px;">Connecting to Cloud...</p>
     </div>
 
-    <!-- Modal: Manage Kits -->
-    <div id="manageListsModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Manage Operation Kits</h3>
-                <button class="close-btn" onclick="closeModal('manageListsModal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="form-group" style="display:flex; gap:8px;">
-                    <input type="text" id="newListName" placeholder="New Kit Name" style="flex-grow:1;">
-                    <button class="btn-primary" style="width:auto; padding: 0 16px;" onclick="createNewList()">Create</button>
-                </div>
-                <div style="border-top: 1px solid var(--border); margin: 15px 0;"></div>
-                <div id="existingListsContainer"></div>
-            </div>
+    <!-- Modals -->
+    <div id="addItemModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>Add New Item</h3><button class="close-btn" onclick="closeModal('addItemModal')">&times;</button></div><div class="modal-body"><div class="form-group"><input type="text" id="newItemName" placeholder="Item Name"></div><div class="form-group"><input type="text" id="newItemCode" placeholder="Barcode"></div><button class="btn-primary" onclick="addNewItem()">Save to Cloud</button></div></div></div>
+    
+    <div id="manageListsModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>Manage Kits</h3><button class="close-btn" onclick="closeModal('manageListsModal')">&times;</button></div><div class="modal-body">
+        <div id="adminOnlySection">
+            <div class="form-group" style="display:flex; gap:8px;"><input type="text" id="newListName" placeholder="New Kit Name" style="flex-grow:1;"><button class="btn-primary" style="width:auto; padding: 0 16px;" onclick="createNewList()">Create</button></div>
         </div>
-    </div>
+        <div id="existingListsContainer"></div>
+    </div></div></div>
 
-    <!-- Modal: Add to Kit -->
-    <div id="assignKitModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Add to Kit</h3>
-                <button class="close-btn" onclick="closeModal('assignKitModal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <p style="margin-bottom: 12px; font-size: 14px; color: var(--text-muted);">Select an operation kit to add this item to.</p>
-                <div class="form-group">
-                    <select id="assignListSelect"></select>
-                </div>
-                <button class="btn-primary" onclick="confirmAddToKit()">Add to Selected Kit</button>
-            </div>
-        </div>
-    </div>
+    <div id="assignKitModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>Add to Kit</h3><button class="close-btn" onclick="closeModal('assignKitModal')">&times;</button></div><div class="modal-body"><p style="margin-bottom:10px; font-size:14px;">Select a kit:</p><div class="form-group"><select id="assignListSelect"></select></div><button class="btn-primary" onclick="confirmAddToKit()">Add</button></div></div></div>
 
     <script>
-        // --- COMPLETE MASTER DATA LIST ---
-        const defaultItems = [
-            // --- MEDICATIONS ---
-            { name: "ROBINUL- 0.2MG AMP 1ml-1'S", code: "6720330003" },
-            { name: "AVOCAINE 10% SPR 50 ML", code: "6720240001" },
-            { name: "ARONEP(ADRENALINE) 1MG/1ML AMP 1'S", code: "6680140017" },
-            { name: "VENTOLIN 100 MCG MDI 200'S", code: "6680110018" },
-            { name: "AMINOPHYLLINE 25 MG/ML INJ 10ML(N)", code: "6680040003" },
-            { name: "DIPHENHYDRAMINE 50 MG/ML AMP 1'S(N)", code: "6680030018" },
-            { name: "ALLERFIN INJ AMP-1'S", code: "6680030015" },
-            { name: "PABAL 100 MCG / 1ML AMP 1'S", code: "6610060004" },
-            { name: "METHERGIN INJECTION-5'S", code: "6610060003" },
-            { name: "DEXTROSE-50% IV-50ML", code: "6590080016" },
-            { name: "ALBUMIN 20% VIAL -50 ML (CSL BEHRING)", code: "6590030218" },
-            { name: "POTASSIUM CHLORIDE 15% VIAL 20 ML", code: "6590020037" },
-            { name: "MAGNESIUM SULPHATE 50% INJ -5ML", code: "6590020029" },
-            { name: "CALCIUM GLUCONATE-10% INJECTION-10ML", code: "6590020026" },
-            { name: "SODIUM BICARBONATE-8.4% IV-50ML", code: "6580010309" },
-            { name: "KETESSE 50MG/2ML AMP 5'S", code: "6560040512" },
-            { name: "XEFO 8 MG INJ IM / IV", code: "6560030056" },
-            { name: "CEFAZOLIN 1 GM (ZOLECIN) IV INJECTION", code: "6450020070" },
-            { name: "PAPAVERINE 30 MG/2ML INJ AMP 1'S(N)", code: "6350200002" },
-            { name: "METOCLOPRAMIDE 10 MG INJ AMP 1'S (N)", code: "6340200011" },
-            { name: "SCOPINAL 20 MG/ML INJ.5'S", code: "6340090024" },
-            { name: "PANTONIX 40MG IV INJ VIAL 1'S", code: "6340034611" },
-            { name: "REFRESH TEARS 0.5% ED 15 ML", code: "6260060011" },
-            { name: "SYNTOCINON 5 IU/ML INJ AMP 5'S", code: "6240090101" },
-            { name: "Adrixa 4mg/ml 2ml Amp 5'S", code: "6240070622" },
-            { name: "SOLUCORTEF-100MG INJ VIAL 1'S", code: "6240070013" },
-            { name: "ACTRAPID VIAL 10 ML", code: "6240020025" },
-            { name: "METHYLENE BLUE 1% -1ML (N)", code: "6230020041" },
-            { name: "ATROPINE 1 MG/ML INJECTION - 1'S (N)", code: "6230020002" },
-            { name: "NOREPINEPHRINE 4 MG/4 ML INJ 1'S", code: "6100260012" },
-            { name: "PROJECTA(VASOPRESSIN) 20UNITS/ML AMP 1'S", code: "6100260011" },
-            { name: "LANOXIN(DIGOXIN) 0.5mg/2ml INJ -1'S", code: "6100250047" },
-            { name: "DOBUTAMINE JPI 250 MG/20 ML VIAL 1'S", code: "6100250046" },
-            { name: "DOMINE 200 MG/ 5ML INJ AMP 1'S", code: "6100180005" },
-            { name: "TRAPRON 500 MG/5ML AMP 5ML 1'S", code: "6100090149" },
-            { name: "AMIODARONE 150MG/3ML AMP (N)", code: "6100080118" },
-            { name: "MANNITOL-20% IV-500ML", code: "6100020019" },
-            { name: "VERAPAMIL 2.5MG/ML INJ 2ML 1'S (N)", code: "6100010231" },
-            { name: "LABETALOL HYDROCHLORIDE 100MG /20ML INJ 1'S (N)", code: "6100010230" },
-            { name: "PHENYLephrine 10MG/ML INJECTION- 1'S (N)", code: "6100010224" },
-            { name: "METOPROLOL 1MG/ML 5MLS AMP (N)", code: "6100010221" },
-            { name: "DILTIAZEM 5MG/ML INJECTION- 1'S (N)", code: "6100010220" },
-            { name: "CLONIDINE 150 MCG/ML AMP 1'S (N)", code: "6100010219" },
-            { name: "HYDRALAZINE HCL 20 MG INJ 1'S (N)", code: "6100010214" },
-            { name: "NEFALGIC 20MG/2ML AMP 5'S", code: "6090490017" },
-            { name: "KYTRIL 1MG-ML AMP 1'S", code: "6090480010" },
-            { name: "SUXAMETHONIUM CHLORIDE 50MG/ML (MARTINDALE) (5%) INJ -1'S", code: "6090310012" },
-            { name: "NALOXONE 0.4MG/ ML INJ-1'S(N)", code: "6090290143" },
-            { name: "DEXDOR 100MCG/ML (2ML) AMP 1'S", code: "6090270150" },
-            { name: "SEDALERT 100 MCG/ML (2ML) IV VIAL 1'S", code: "6090270095" },
-            { name: "PROPOFOL 1% (I.V INJ OR INF) 20ML AMP 5'S", code: "6090270005" },
-            { name: "IMATOX -(ONDANSETRON) 4 MG/2 ML AMP-1'S", code: "6090040393" },
-            { name: "PARACETOL 10 MG/ML IV 100 ML", code: "6090020290" },
-            { name: "AMBAFEN 400 MG /100 ML IV -100ML", code: "6090020289" },
-            { name: "NEOSTIGMINE 2.5 MG / ML INJ 1'S", code: "6020080002" },
-            { name: "HALURAN (SEVOFLURANE) INH LIQ 250 ML", code: "6020060074" },
-            { name: "ETOMIDATE 2MG/ML VIAL 10ML INJ 1'S(N)", code: "6020060002" },
-            { name: "XYLOCAIN 2%(WITHOUT PRESERVATIVE) 20 ML INJ-1'S", code: "6020040117" },
-            { name: "MARCAINE 0.5% HEAVY 4ML 5'S (N)", code: "6020040004" },
-            { name: "Salocan 2MG/ML -10 ML AMP- 5'S", code: "6020030029" },
-            { name: "ROCURON 50 MG /5ML VIAL 1'S", code: "6020030020" },
-            { name: "SUGAMMADEX -(BRIDION) 100 MG / ML VIAL 2 ML-1'S", code: "6020020003" },
-            { name: "ANEXATE 0.5 MG INJ AMP 1'S", code: "6020020001" },
-            { name: "BUPIVACAINE 0.5% VIAL 10ML -1'S(N)", code: "6020010479" },
-
-            // --- SUPPLIES ---
-            { name: "INFUSION PUMPS MULTITHERAPY ELASTOMERIC 100ML TYPE BASAL (2ML/hr) DISPOSABLE", code: "3192114079" },
-            { name: "BLADE VIDEO LARYNGOSCOPE FOR MCGRATH MAC HANDLE SIZE 2 STERILE DISPOSABLE", code: "3192113999" },
-            { name: "BLADE VIDEO LARYNGOSCOPE FOR MCGRATH MAC HANDLE SIZE 1 STERILE DISPOSABLE", code: "3192113998" },
-            { name: "BLADE VIDEO LARYNGOSCOPE FOR MCGRATH MAC HANDLE SIZE X-3 STERILE DISPOSABLE", code: "3192113081" },
-            { name: "BLADE VIDEO LARYNGOSCOPE FOR MCGRATH MAC HANDLE SIZE 4 STERILE DISPOSABLE", code: "3192113080" },
-            { name: "BLADE VIDEO LARYNGOSCOPE FOR MCGRATH MAC HANDLE SIZE 3 STERILE DISPOSABLE", code: "3192113079" },
-            { name: "SOLUTION INTRAVENOUS NORMAL SALINE 0.9% 500ML BOTTLE STERILE DISPOSABLE", code: "3160300299" },
-            { name: "SOLUTION INTRAVENOUS RINGER LACTATE 500ML BOTTLE STERILE DISPOSABLE", code: "3160300292" },
-            { name: "GAUZE SWAB 12-PLY 10CMX10CM STERILE DISPOSABLE (5's)", code: "3020270154" },
-            { name: "GAUZE SWAB 8-PLY 10CMX10CM NON-STERILE DISPOSABLE (100's)", code: "3020270153" },
-            { name: "BANDAGES RETENTION ELASTIC WOUND FIXATION NON ADHESIVE ROLL 5CMX4.5M STERILE DISPOSABLE", code: "3020270137" },
-            { name: "TRANSDUCER PRESSURE MONITORING KIT ADULT FOR ARGON MERIT CABLE STERILE DISPOSABLE", code: "3020251961" },
-            { name: "APPLICATOR SWAB CHLORHEXIDINE GLUCONATE 2% AND ALCOHOL 70% 6ML STERILE DISPOSABLE", code: "3020251826" },
-            { name: "APPLICATOR SWAB CHLORHEXIDINE GLUCONATE 2% AND ALCOHOL 70% 10.5ML STERILE DISPOSABLE", code: "3020251783" },
-            { name: "BLANKETS WARMING FOR UPPER BODY 61X198CM NON-STERILE DISPOSABLE", code: "3020250367" },
-            { name: "BLANKETS WARMING FOR FULL BODY 91X213CM NON-STERILE DISPOSABLE", code: "3020250366" },
-            { name: "BLANKETS WARMING FOR LOWER BODY 91X152CM NON-STERILE DISPOSABLE", code: "3020250365" },
-            { name: "BREATHING CIRCUITS ANESTHESIA WITH 3L BAG AND FILTER AND 1.5M LIMB ADULT STERILE DISPOSABLE", code: "3020250256" },
-            { name: "MASKS AIR-OXYGEN AEROSOL ADMINISTRATION ADULT STERILE DISPOSABLE", code: "3020250236" },
-            { name: "CANNULA ARTERIAL 20G STERILE DISPOSABLE", code: "3020250183" },
-            { name: "ELECTRODES CARDIAC ELECTROCARDIOGRAPHY ADULT STERILE DISPOSABLE", code: "3020250171" },
-            { name: "PROBES PULSE OXIMETER SENSOR NEONATAL STERILE DISPOSABLE", code: "3020250111" },
-            { name: "INTRAVENOUS LINE CONNECTORS 3-WAY FOR CVP STERILE DISPOSABLE", code: "3020250064" },
-            { name: "MASKS ANESTHESIA ADULT MEDIUM SIZE 4 STERILE DISPOSABLE", code: "3020250048" },
-            { name: "MASKS ANESTHESIA ADULT LARGE SIZE 5 STERILE DISPOSABLE", code: "3020250046" },
-            { name: "MASKS ANESTHESIA INFANT CLEAR INFANT SIZE 1 STERILE DISPOSABLE", code: "3020250045" },
-            { name: "MASKS ANESTHESIA ADULT SMALL SIZE 3 STERILE DISPOSABLE", code: "3020250018" },
-            { name: "ARTIFICIAL AIRWAYS LARYNGEAL MASK PEDIATRIC SIZE 1 STERILE DISPOSABLE", code: "3020250014" },
-            { name: "ARTIFICIAL AIRWAYS LARYNGEAL MASK ADULT SIZE 5 STERILE DISPOSABLE", code: "3020250011" },
-            { name: "ARTIFICIAL AIRWAYS LARYNGEAL MASK ADULT MEDIUM SIZE 4 STERILE DISPOSABLE", code: "3020250010" },
-            { name: "ARTIFICIAL AIRWAYS LARYNGEAL MASK ADULT SMALL SIZE 3 STERILE DISPOSABLE", code: "3020250006" },
-            { name: "CANNULA IV WITH LUER LOCK WINGS AND NOTCH NEEDLE 24GX19MM YELLOW STERILE DISPOSABLE", code: "3020230360" },
-            { name: "CANNULA IV WITH LUER LOCK WINGS AND NOTCH NEEDLE 26GX19MM PURPLE STERILE DISPOSABLE", code: "3020230359" },
-            { name: "CANNULA IV WITH LUER LOCK WINGS AND NOTCH NEEDLE 20GX32MM PINK STERILE DISPOSABLE", code: "3020230356" },
-            { name: "CANNULA IV WITH LUER LOCK WINGS AND NOTCH NEEDLE 22GX25MM BLUE STERILE DISPOSABLE", code: "3020230354" },
-            { name: "CANNULA IV WITH LUER LOCK WINGS AND NOTCH NEEDLE 16GX45MM GREY STERILE DISPOSABLE", code: "3020230353" },
-            { name: "CANNULA IV WITH LUER LOCK WINGS AND NOTCH NEEDLE 18GX45MM GREEN STERILE DISPOSABLE", code: "3020230352" },
-            { name: "EXTENSION TUBE LUER LOCK CONNECTOR FOR SYRINGE PUMPS 150CM PVC STERILE DISPOSABLE", code: "3020230328" },
-            { name: "INFUSION SET INFUSOMAT SPACE LINE TRANSFUSION WITH 2 SPIKES", code: "3020230327" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED REINFORCED 7.5MM STERILE DISPOSABLE", code: "3020230313" },
-            { name: "TUBES TRACHEAL ORAL/NASAL LOW PRESSURE CUFFED MURPHY 5MM STERILE DISPOSABLE", code: "3020230268" },
-            { name: "TUBES TRACHEAL ORAL UNCUFFED PREFORMED 4.5MM STERILE DISPOSABLE", code: "3020230266" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED REINFORCED 7MM STERILE DISPOSABLE", code: "3020230262" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED REINFORCED 5.5MM STERILE DISPOSABLE", code: "3020230256" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED REINFORCED 4MM STERILE DISPOSABLE", code: "3020230255" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED REINFORCED 4.5MM STERILE DISPOSABLE", code: "3020230248" },
-            { name: "TUBES TRACHEAL ORAL/NASAL LOW PRESSURE CUFFED MURPHY 4MM STERILE DISPOSABLE", code: "3020230246" },
-            { name: "TUBES TRACHEAL ORAL/NASAL LOW PRESSURE CUFFED MURPHY 3.5MM STERILE DISPOSABLE", code: "3020230245" },
-            { name: "TUBES TRACHEAL ORAL/NASAL LOW PRESSURE CUFFED MURPHY 3MM STERILE DISPOSABLE", code: "3020230244" },
-            { name: "TUBES TRACHEAL ORAL CUFFED PREFORMED 7MM STERILE DISPOSABLE", code: "3020230243" },
-            { name: "TUBES TRACHEAL ORAL CUFFED PREFORMED 7.5M STERILE DISPOSABLE", code: "3020230241" },
-            { name: "TUBES TRACHEAL ORAL/NASAL UNCUFFED MURPHY 5MM STERILE DISPOSABLE", code: "3020230237" },
-            { name: "TUBES TRACHEAL ORAL/NASAL UNCUFFED MURPHY 4.5MM STERILE DISPOSABLE", code: "3020230234" },
-            { name: "TUBES TRACHEAL ORAL/NASAL UNCUFFED MURPHY 3MM STERILE DISPOSABLE", code: "3020230233" },
-            { name: "TUBES TRACHEAL ORAL UNCUFFED PREFORMED 3MM STERILE DISPOSABLE", code: "3020230228" },
-            { name: "TUBES TRACHEAL ORAL CUFFED PREFORMED 5MM STERILE DISPOSABLE", code: "3020230222" },
-            { name: "TUBES TRACHEAL ORAL CUFFED PREFORMED 5.5MM STERILE DISPOSABLE", code: "3020230221" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED MURPHY 7.5MM STERILE DISPOSABLE", code: "3020230214" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED MURPHY 7MM STERILE DISPOSABLE", code: "3020230212" },
-            { name: "TUBES TRACHEAL ORAL/NASAL CUFFED MURPHY 6.5MM STERILE DISPOSABLE", code: "3020230211" },
-            { name: "TUBES TRACHEAL ORAL/NASAL LOW PRESSURE CUFFED MURPHY 5.5MM STERILE DISPOSABLE", code: "3020230210" },
-            { name: "TUBES NASOGASTRIC FEEDING DOUBLE LUMEN PVC 14FRX48CM STERILE DISPOSABLE", code: "3020230168" },
-            { name: "FLOWMETERS INTRAVENOUS INFUSION RATE STERILE DISPOSABLE", code: "3020230150" },
-            { name: "CATHETERS MOUNT STERILE DISPOSABLE", code: "3020230145" },
-            { name: "TUBES EXTENSION WITH 3-WAY STOPCOCK 10CM STERILE DISPOSABLE", code: "3020230139" },
-            { name: "ARTIFICIAL AIRWAYS OROPHARYNGEAL GREEN BITE BLOCK PEDIATRIC SIZE 3 STERILE DISPOSABLE", code: "3020230136" },
-            { name: "ARTIFICIAL AIRWAYS OROPHARYNGEAL GREEN BITE BLOCK PEDIATRIC SIZE 2 STERILE DISPOSABLE", code: "3020230135" },
-            { name: "ARTIFICIAL AIRWAYS OROPHARYNGEAL WHITE BITE BLOCK SIZE 1 (65MM) STERILE DISPOSABLE", code: "3020230134" },
-            { name: "ARTIFICIAL AIRWAYS OROPHARYNGEAL BLUE BITE BLOCK SIZE 00 ( 50MM) STERILE DISPOSABLE", code: "3020230133" },
-            { name: "ARTIFICIAL AIRWAYS OROPHARYNGEAL GRAY BITE BLOCK SIZE 0 ( 55MM) STERILE DISPOSABLE", code: "3020230132" },
-            { name: "TUBES NASOGASTRIC FEEDING DOUBLE LUMEN 16FRX105CM STERILE DISPOSABLE", code: "3020230106" },
-            { name: "BOUGIE ENDOTRACHEAL TUBE 6CM-70CM NON-STERILE DISPOSABLE", code: "3020230095" },
-            { name: "CATHETERS SUCTION 16FR STERILE DISPOSABLE", code: "3020230077" },
-            { name: "CATHETERS SUCTION 12FR STERILE DISPOSABLE", code: "3020230075" },
-            { name: "CATHETERS SUCTION 10FR STERILE DISPOSABLE", code: "3020230074" },
-            { name: "CANISTER SUCTION LINER GRADUATED WITH POP TOP LID 1500ML STERILE DISPOSABLE", code: "3020230072" },
-            { name: "STYLETS INTUBATION TRACHEAL PEDIATRIC 10FR SIZE 4MMX6MM L350MM STERILE DISPOSABLE", code: "3020230068" },
-            { name: "STYLETS INTUBATION TRACHEAL ADULT 14FR SIZE 6MMX10MM L350MM STERILE DISPOSABLE", code: "3020230067" },
-            { name: "CATHETERS CENTRAL VENOUS TRIPLE LUMEN 7FRX16CM STERILE DISPOSABLE", code: "3020230054" },
-            { name: "EXTENSION TUBE LUER LOCK COONECTOR FOR SYRINGE PUMPS 75CM STERILE DISPOSABLE", code: "3020230002" },
-            { name: "SURGICAL DRAPES HALF 152CM X111CM STERILE DISPOSABLE", code: "3020220055" },
-            { name: "SURGICAL DRAPES SPINAL 80CM X120CM STERILE DISPOSABLE ENAYAH 89201P", code: "3020220051" },
-            { name: "NEEDLES NERVE BLOCK PERIPHERAL ECHOGENIC STIMULATING WITH INJECTION TUBING 22GX80MM STERILE DISPOSABLE", code: "3020210244" },
-            { name: "SYRINGE PLUNGER LUER LOCK 50-60ML W/O NEEDLE INDIVIDUAL PEEL BACK WRAP STERILE DISPOSABLE", code: "3020210074" },
-            { name: "SYRINGE CATHETER TIP W/O NEEDLE INDIVIDUAL PEEL BACK WRAP 50-60ML STERILE DISPOSABLE", code: "3020210058" },
-            { name: "SYRINGE LUER LOCK W/O NEEDLE INDIVIDUAL PEEL BACK WRAP 20ML STERILE DISPOSABLE", code: "3020210057" },
-            { name: "SYRINGE PLUNGER LUER LOCK STANDARD TIP 10ML WITH NEEDLE 21G STERILE DISPOSABLE", code: "3020210056" },
-            { name: "SYRINGE PLUNGER LUER LOCK 5ML W NEEDLE INDIVIDUAL PEEL BACK WRAP 22G STERILE DISPOSABLE", code: "3020210055" },
-            { name: "SYRINGE PLUNGER LUER LOCK 3ML W NEEDLE INDIVIDUAL PEEL BACK WRAP 23G STERILE DISPOSABLE", code: "3020210054" },
-            { name: "SYRINGE PLUNGER ARTERIAL BLOOD GAS SAMPLING WITH LUER LOCK 2.5-3ML STERILE DISPOSABLE", code: "3020210051" },
-            { name: "SYRINGE PLUNGER TUBERCULIN/ALLERGY LUER TIP 1ML WITH NEEDLE INDIVIDUAL PEEL BACK WRAP 25G STERILE DISPOSABLE", code: "3020210050" },
-            { name: "NEEDLES ASPIRATION/INJECTION SPINAL NEEDLE SPIL PENCIL POINT 25GX103MM STERILE DISPOSABLE", code: "3020210038" },
-            { name: "NEEDLES ASPIRATION/INJECTION SPINAL NEEDLE SPIL 25GX90MM STERILE DISPOSABLE", code: "3020210027" },
-            { name: "NEEDLES ASPIRATION/INJECTION SPINAL NEEDLE SPIL 22G x 89MM STERILE DISPOSABLE", code: "3020210026" },
-            { name: "NEEDLES INJECTION HYPODERMIC 18GX38MM STERILE DISPOSABLE", code: "3020210014" },
-            { name: "NEEDLES INJECTION EPIDURAL SPINAL ANESTHESIA G18X1.3MM STERILE DISPOSABLE", code: "3020210004" },
-            { name: "BREATHING CIRCUITS EXPANDABLE PEDIATRIC 101-2040M STERILE DISPOSABLE", code: "3020260286" }
-        ];
-
-        // Using v6 to force the browser to load the new full list
-        const ITEMS_KEY = 'customMedicalItems_v6';
-        const LISTS_KEY = 'customMedicalLists_v1';
-
-        let items = JSON.parse(localStorage.getItem(ITEMS_KEY));
-        if (!items || items.length === 0) { items = [...defaultItems]; saveData(); }
-        
-        let customLists = JSON.parse(localStorage.getItem(LISTS_KEY)) || [];
+        // --- 1. STATE & DATA ---
+        // defaultItems is loaded from items.js (loaded in the head)
+        let items = typeof defaultItems !== 'undefined' ? [...defaultItems] : [];
+        let customLists = []; 
+        let isAdmin = false;
         let itemToAssign = null;
+        
+        const ADMIN_PIN = "1234"; 
 
-        function saveData() {
-            localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
-            localStorage.setItem(LISTS_KEY, JSON.stringify(customLists));
+        // --- 2. FIREBASE REAL-TIME SYNC ---
+        window.addEventListener('firebase-ready', () => {
+            const db = window.db;
+            const doc = window.doc;
+            const onSnapshot = window.onSnapshot;
+
+            onSnapshot(doc(db, 'app_data', 'main_state'), (docSnap) => {
+                if (docSnap.exists()) {
+                    customLists = docSnap.data().customLists || [];
+                } else {
+                    customLists = [];
+                    saveToCloud();
+                }
+                renderListDropdowns();
+                renderItems();
+                renderManageListsUI();
+            });
+        });
+
+        async function saveToCloud() {
+            if (!isAdmin) return alert("Only Admin can make changes to the kits.");
+            try {
+                await window.setDoc(window.doc(window.db, 'app_data', 'main_state'), { customLists: customLists });
+            } catch (e) {
+                console.error("Error saving to cloud:", e);
+                alert("Failed to save to cloud. Check your internet connection.");
+            }
         }
 
-        function init() {
-            renderListDropdowns();
-            renderItems();
+        // --- 3. ADMIN LOGIC ---
+        function toggleAdmin() {
+            if (isAdmin) {
+                isAdmin = false;
+                document.getElementById('adminBadge').classList.remove('active');
+                alert("Admin mode disabled.");
+            } else {
+                const pin = prompt("Enter Admin PIN:");
+                if (pin === ADMIN_PIN) {
+                    isAdmin = true;
+                    document.getElementById('adminBadge').classList.add('active');
+                    alert("Admin mode enabled!");
+                } else {
+                    alert("Incorrect PIN.");
+                }
+            }
+            renderManageListsUI();
         }
 
+        // --- 4. RENDERING UI ---
         function renderListDropdowns() {
             const mainSelect = document.getElementById('activeListSelect');
-            const assignSelect = document.getElementById('assignListSelect');
             const currentSelection = mainSelect.value;
-
             mainSelect.innerHTML = '<option value="ALL">📁 View All Items (Master Directory)</option>';
-            assignSelect.innerHTML = '';
-
             customLists.forEach(list => {
-                const opt1 = document.createElement('option');
-                opt1.value = list.id;
-                opt1.text = `🩺 ${list.name}`;
-                mainSelect.appendChild(opt1);
-
-                const opt2 = document.createElement('option');
-                opt2.value = list.id;
-                opt2.text = list.name;
-                assignSelect.appendChild(opt2);
+                const opt = document.createElement('option');
+                opt.value = list.id;
+                opt.text = `🩺 ${list.name}`;
+                mainSelect.appendChild(opt);
             });
-
-            if (Array.from(mainSelect.options).some(o => o.value === currentSelection)) {
-                mainSelect.value = currentSelection;
-            }
+            if (Array.from(mainSelect.options).some(o => o.value === currentSelection)) mainSelect.value = currentSelection;
         }
 
         function renderItems() {
             const container = document.getElementById('itemList');
             const searchText = document.getElementById('searchInput').value.toLowerCase();
             const activeListId = document.getElementById('activeListSelect').value;
-            
             container.innerHTML = "";
 
-            let filtered = items.filter(item => 
-                item.name.toLowerCase().includes(searchText) || 
-                item.code.includes(searchText)
-            );
+            // Filter the items
+            let filtered = items.filter(item => item.name.toLowerCase().includes(searchText) || item.code.includes(searchText));
 
             if (activeListId !== "ALL") {
                 const activeList = customLists.find(l => l.id === activeListId);
-                if (activeList) {
-                    filtered = filtered.filter(item => activeList.codes.includes(item.code));
-                }
+                if (activeList) filtered = filtered.filter(item => activeList.codes.includes(item.code));
             }
 
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="empty-state">
-                    <h3>No items found</h3>
-                    <p>${activeListId !== 'ALL' ? 'This kit is empty.' : 'Try adjusting your search.'}</p>
-                </div>`;
+                container.innerHTML = `<p style="text-align:center; grid-column:1/-1; padding:20px;">No items found.</p>`;
                 return;
             }
 
@@ -697,146 +234,75 @@
                 const svgId = `barcode-${index}`;
                 const card = document.createElement('div');
                 card.className = 'card';
-                
-                const assignBtnHtml = activeListId === 'ALL' 
-                    ? `<button class="btn-assign" onclick="promptAddToKit('${item.code}')">+ Kit</button>` 
-                    : '';
+                const assignBtn = activeListId === 'ALL' ? `<button class="btn-assign" onclick="promptAddToKit('${item.code}')">+ Kit</button>` : '';
 
                 card.innerHTML = `
-                    <div class="card-header">
-                        <div class="item-name">${item.name}</div>
-                        ${assignBtnHtml}
-                    </div>
-                    <div class="barcode-box">
-                        <svg id="${svgId}"></svg>
-                        <div class="code-text">${item.code}</div>
-                    </div>
+                    <div class="card-header"><div class="item-name">${item.name}</div>${assignBtn}</div>
+                    <div class="barcode-box"><svg id="${svgId}"></svg><div class="code-text">${item.code}</div></div>
                 `;
                 container.appendChild(card);
-
-                JsBarcode(`#${svgId}`, item.code, {
-                    format: "CODE128", 
-                    width: 1.5, 
-                    height: 60, 
-                    displayValue: false, 
-                    margin: 0
-                });
+                JsBarcode(`#${svgId}`, item.code, { format: "CODE128", width: 1.5, height: 60, displayValue: false, margin: 0 });
             });
         }
 
+        // --- 5. KITS CRUD ---
         function createNewList() {
-            const nameInput = document.getElementById('newListName');
-            const name = nameInput.value.trim();
-            if (!name) return alert("Please enter a kit name.");
-
+            if (!isAdmin) return alert("Admin mode required.");
+            const name = document.getElementById('newListName').value.trim();
+            if (!name) return alert("Enter a kit name.");
             customLists.push({ id: 'kit_' + Date.now(), name: name, codes: [] });
-            saveData();
-            nameInput.value = '';
-            renderListDropdowns();
-            renderManageListsUI();
-        }
-
-        function deleteList(listId) {
-            if(confirm("Delete this entire kit? (Items will remain in the Master Directory)")) {
-                customLists = customLists.filter(l => l.id !== listId);
-                saveData();
-                renderListDropdowns();
-                renderManageListsUI();
-                renderItems(); 
-            }
+            saveToCloud(); 
+            document.getElementById('newListName').value = '';
+            renderListDropdowns(); 
         }
 
         function renderManageListsUI() {
             const container = document.getElementById('existingListsContainer');
-            if (customLists.length === 0) {
-                container.innerHTML = '<p style="text-align:center; font-size:14px; color:var(--text-muted);">No kits created yet.</p>';
-                return;
-            }
+            if (customLists.length === 0) return container.innerHTML = '<p style="text-align:center; font-size:12px;">No kits yet. Admin can create one above.</p>';
             container.innerHTML = '';
             customLists.forEach(list => {
                 const div = document.createElement('div');
                 div.className = 'manage-list-item';
-                div.innerHTML = `
-                    <div>
-                        <strong>${list.name}</strong>
-                        <span>${list.codes.length} items assigned</span>
-                    </div>
-                    <button class="btn-delete" onclick="deleteList('${list.id}')">Delete</button>
-                `;
+                const deleteBtn = isAdmin ? `<button class="btn-delete" onclick="deleteList('${list.id}')">Delete</button>` : '';
+                div.innerHTML = `<span>${list.name} (${list.codes.length} items)</span> ${deleteBtn}`;
                 container.appendChild(div);
             });
         }
 
-        function promptAddToKit(code) {
-            if (customLists.length === 0) {
-                alert("You haven't created any Operation Kits yet. Click 'Manage Kits' to create one first.");
-                return;
+        function deleteList(id) {
+            if(!isAdmin) return;
+            if(confirm("Delete this kit from all devices?")) {
+                customLists = customLists.filter(l => l.id !== id);
+                saveToCloud(); renderListDropdowns(); renderItems();
             }
-            itemToAssign = code;
+        }
+
+        function promptAddToKit(code) {
+            if (customLists.length === 0) return alert("No kits exist yet. Admin must create one first.");
+            itemToAssign = code; 
             openModal('assignKitModal');
+            const sel = document.getElementById('assignListSelect');
+            sel.innerHTML = customLists.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
         }
 
         function confirmAddToKit() {
             const listId = document.getElementById('assignListSelect').value;
             const list = customLists.find(l => l.id === listId);
-            
-            if (list) {
-                if (!list.codes.includes(itemToAssign)) {
-                    list.codes.push(itemToAssign);
-                    saveData();
-                    
-                    const toast = document.createElement('div');
-                    toast.style.cssText = "position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:white; padding:10px 20px; border-radius:6px; font-weight:bold; font-size:14px; z-index:9999; box-shadow:0 4px 12px rgba(0,0,0,0.15); white-space:nowrap;";
-                    toast.innerText = "✅ Added to " + list.name;
-                    document.body.appendChild(toast);
-                    setTimeout(() => toast.remove(), 2000);
-                } else {
-                    alert("This item is already in that kit.");
-                }
+            if (list && !list.codes.includes(itemToAssign)) {
+                list.codes.push(itemToAssign); 
+                saveToCloud();
             }
-            closeModal('assignKitModal');
-            itemToAssign = null;
+            closeModal('assignKitModal'); itemToAssign = null;
         }
 
-        function openModal(id) {
-            document.getElementById(id).classList.add('active');
-            if(id === 'manageListsModal') renderManageListsUI();
-        }
-        
-        function closeModal(id) {
-            document.getElementById(id).classList.remove('active');
-        }
-        
-        window.onclick = function(event) {
-            if (event.target.classList.contains('modal')) {
-                closeModal(event.target.id);
-            }
-        }
+        // --- 6. UI UTILS ---
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        window.onclick = function(event) { if (event.target.classList.contains('modal')) closeModal(event.target.id); }
 
-        function addNewItem() {
-            const nameInput = document.getElementById('newItemName');
-            const codeInput = document.getElementById('newItemCode');
-            const name = nameInput.value.trim();
-            const code = codeInput.value.trim();
-
-            if (!name || !code) return alert("Please enter both name and code.");
-
-            items.unshift({ name: name, code: code }); 
-            saveData();
-            closeModal('addItemModal');
-            nameInput.value = ''; codeInput.value = '';
-            renderItems();
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW failed', err));
         }
-
-        function resetData() {
-            if(confirm("Reset Master Directory to default? This will clear custom items (but keep your Kits).")) {
-                items = [...defaultItems];
-                saveData();
-                renderItems();
-            }
-        }
-
-        init();
     </script>
 </body>
 </html>
