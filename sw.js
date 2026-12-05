@@ -1,4 +1,4 @@
-const CACHE_NAME = 'med-codes-v6'; // <--- UPDATE THIS LINE
+const CACHE_NAME = 'med-codes-v8'; // <--- UPDATE THIS LINE
 
 const ASSETS = [
   './',
