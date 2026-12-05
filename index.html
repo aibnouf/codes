@@ -109,7 +109,7 @@
         .manage-list-item { display: flex; justify-content: space-between; padding: 10px; border: 1px solid var(--border); margin-bottom: 8px; border-radius: 6px; align-items: center;}
         .btn-delete-kit { background: #fee2e2; color: var(--danger); border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
 
-        /* --- Custom Toast Notifications (Moved to bottom for better UX) --- */
+        /* --- Custom Toast Notifications --- */
         #toast-container { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 400px; pointer-events: none; }
         .toast { background: #1e293b; color: white; padding: 12px 16px; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2); display: flex; align-items: center; gap: 10px; animation: slideUp 0.3s ease-out forwards; opacity: 0; transform: translateY(20px); font-weight: 500; font-size: 14px;}
         .toast.error { background: var(--danger); }
@@ -217,6 +217,9 @@
         let isAdmin = false;
         let itemToAssign = null;
         const ADMIN_PIN = "1234"; 
+        
+        // NEW: Remember the last selected kit so it doesn't reset to the top
+        let lastSelectedKitId = localStorage.getItem('lastSelectedKitId') || null;
 
         // --- 2. TOAST NOTIFICATION SYSTEM ---
         function showToast(message, type = 'info') {
@@ -244,7 +247,6 @@
                     masterItems = data.masterItems || [];
 
                     if (masterItems.length === 0 && typeof defaultItems !== 'undefined') {
-                        console.log("Seeding initial items to Firebase...");
                         masterItems = [...defaultItems];
                         window.setDoc(doc(db, 'app_data', 'main_state'), { customLists: [], masterItems: masterItems });
                     }
@@ -259,7 +261,6 @@
             });
         });
 
-        // Robust save function that returns true/false
         async function saveToCloud() {
             if (!isAdmin) return false; 
             try {
@@ -356,7 +357,7 @@
             });
         }
 
-        // --- 6. CRUD OPERATIONS FOR ITEMS (WITH ROLLBACK) ---
+        // --- 6. CRUD OPERATIONS FOR ITEMS ---
         function openAddItemModal() {
             if (!isAdmin) return showToast("Admin mode required to add items.", "error");
             document.getElementById('newItemName').value = '';
@@ -373,7 +374,6 @@
             if (!name || !code) return showToast("Please enter both a name and code.", "error");
             if (masterItems.some(item => item.code === code)) return showToast("An item with this code already exists!", "error");
 
-            // Optimistic UI update
             masterItems.unshift({ name: name, code: code });
             
             const success = await saveToCloud();
@@ -383,7 +383,7 @@
                 renderItems();
                 showToast("Item added.", "success");
             } else {
-                masterItems.shift(); // Rollback
+                masterItems.shift(); 
                 showToast("Failed to save to cloud.", "error");
             }
         }
@@ -411,11 +411,9 @@
             const itemIndex = masterItems.findIndex(i => i.code === oldCode);
             if (itemIndex === -1) return;
 
-            // Save backups for rollback
             const originalItem = { ...masterItems[itemIndex] };
             let kitsModified = [];
 
-            // Apply changes locally
             masterItems[itemIndex].name = newName;
             masterItems[itemIndex].code = newCode;
 
@@ -435,7 +433,6 @@
                 renderItems();
                 showToast("Item updated.", "success");
             } else {
-                // Rollback
                 masterItems[itemIndex] = originalItem;
                 kitsModified.forEach(mod => {
                     customLists[mod.listIndex].codes[mod.kitIndex] = mod.oldCode;
@@ -449,7 +446,7 @@
             if (confirm(`Delete "${code}" from the master list? It will also be removed from all kits.`)) {
                 
                 const originalMaster = [...masterItems];
-                const originalKits = JSON.parse(JSON.stringify(customLists)); // Deep copy
+                const originalKits = JSON.parse(JSON.stringify(customLists));
 
                 masterItems = masterItems.filter(i => i.code !== code);
                 customLists.forEach(list => {
@@ -496,7 +493,7 @@
                 renderListDropdowns(); 
                 showToast("Kit created.", "success");
             } else {
-                customLists.pop(); // Rollback
+                customLists.pop(); 
                 showToast("Failed to create kit.", "error");
             }
         }
@@ -541,6 +538,11 @@
             openModal('assignKitModal');
             const sel = document.getElementById('assignListSelect');
             sel.innerHTML = customLists.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+            
+            // NEW: Automatically select the last used kit if it exists
+            if (lastSelectedKitId && customLists.some(l => l.id === lastSelectedKitId)) {
+                sel.value = lastSelectedKitId;
+            }
         }
 
         async function confirmAddToKit() {
@@ -551,11 +553,15 @@
             if (list && !list.codes.includes(itemToAssign)) {
                 list.codes.push(itemToAssign); 
                 
+                // NEW: Save the user's choice so it remembers for next time
+                lastSelectedKitId = listId;
+                localStorage.setItem('lastSelectedKitId', listId);
+
                 const success = await saveToCloud();
                 if (success) {
                     showToast("Item added to kit.", "success");
                 } else {
-                    list.codes.pop(); // Rollback
+                    list.codes.pop();
                     showToast("Failed to save to kit.", "error");
                 }
             } else if (list) {
