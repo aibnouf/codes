@@ -1,4 +1,4 @@
-const CACHE_NAME = 'med-codes-v4'; // Updated to v4 to force the new update
+const CACHE_NAME = 'med-codes-v5'; // Updated to v4 to force the new update
 
 const ASSETS = [
   './',
