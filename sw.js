@@ -1,4 +1,4 @@
-const CACHE_NAME = 'med-codes-v1';
+const CACHE_NAME = 'med-codes-v2'; // Changed from v1 to v2
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,23 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
+  self.skipWaiting(); // Force the new service worker to activate immediately
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+});
+
+self.addEventListener('activate', (e) => {
+  // Delete old caches
+  e.waitUntil(
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    })
+  );
 });
 
 self.addEventListener('fetch', (e) => {
