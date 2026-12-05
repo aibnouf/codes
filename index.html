@@ -203,7 +203,10 @@
             <div class="modal-header"><h3>Add to Kit</h3><button class="close-btn" onclick="closeModal('assignKitModal')">&times;</button></div>
             <div class="modal-body">
                 <p style="margin-bottom:10px; font-size:14px; color:var(--text-muted);">Select a kit to add this item to:</p>
-                <div class="form-group"><select id="assignListSelect"></select></div>
+                <div class="form-group">
+                    <!-- Added onchange to save memory instantly -->
+                    <select id="assignListSelect" onchange="localStorage.setItem('lastUsedKitId', this.value)"></select>
+                </div>
                 <button class="btn-primary" onclick="confirmAddToKit()">Add</button>
             </div>
         </div>
@@ -524,7 +527,7 @@
             }
         }
 
-        // --- 8. FIXED: MEMORY FOR SELECTED KIT ---
+        // --- 8. FIXED KIT SELECTION MEMORY ---
         function promptAddToKit(code) {
             if (!isAdmin) return showToast("Admin mode required to modify kits.", "error");
             if (customLists.length === 0) return showToast("Admin must create a kit first.", "error");
@@ -533,14 +536,34 @@
             openModal('assignKitModal');
             const sel = document.getElementById('assignListSelect');
             
-            // Get the last used kit ID from localStorage
+            // Get the last used kit
             const lastUsedKitId = localStorage.getItem('lastUsedKitId');
+            
+            // Create a temporary copy of the list
+            let sortedLists = [...customLists];
+            
+            // If there is a last used kit, move it to the VERY TOP of the list
+            if (lastUsedKitId) {
+                const index = sortedLists.findIndex(l => l.id === lastUsedKitId);
+                if (index > -1) {
+                    const [lastKit] = sortedLists.splice(index, 1);
+                    sortedLists.unshift(lastKit);
+                }
+            }
 
-            // Build options, and set the 'selected' attribute on the last used kit
-            sel.innerHTML = customLists.map(l => {
-                const isSelected = (l.id === lastUsedKitId) ? 'selected' : '';
-                return `<option value="${l.id}" ${isSelected}>${l.name}</option>`;
-            }).join('');
+            // Clear the dropdown and rebuild it
+            sel.innerHTML = '';
+            sortedLists.forEach(list => {
+                const option = document.createElement('option');
+                option.value = list.id;
+                option.text = list.name;
+                sel.appendChild(option);
+            });
+
+            // As a final safety measure, force the selection after a tiny delay
+            if (lastUsedKitId) {
+                setTimeout(() => { sel.value = lastUsedKitId; }, 50);
+            }
         }
 
         async function confirmAddToKit() {
@@ -553,7 +576,7 @@
                 
                 const success = await saveToCloud();
                 if (success) {
-                    // Save this kit as the "last used" so it's selected next time
+                    // Save this kit as the "last used"
                     localStorage.setItem('lastUsedKitId', listId);
                     showToast("Item added to kit.", "success");
                 } else {
