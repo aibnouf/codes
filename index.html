@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MedCodes Directory</title>
-    
+
     <!-- PWA Tags & Barcode Scanner Icon -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2563eb">
     <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/8297/8297177.png">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/8297/8297177.png">
-    
+
     <!-- Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-    
+
     <!-- Load Static Master Items -->
     <script src="items.js"></script>
 
@@ -21,6 +21,14 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            signInWithPopup,
+            GoogleAuthProvider,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDmOJtrbQxW4TjRxz1LHasfVljKcDPMaPc",
@@ -34,12 +42,19 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        
+        const auth = getAuth(app);
+
         window.db = db;
         window.doc = doc;
         window.onSnapshot = onSnapshot;
         window.setDoc = setDoc;
-        
+        window.auth = auth;
+        window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+        window.signInWithPopup = signInWithPopup;
+        window.GoogleAuthProvider = GoogleAuthProvider;
+        window.signOut = signOut;
+        window.onAuthStateChanged = onAuthStateChanged;
+
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
 
@@ -69,26 +84,26 @@
         .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); fill: var(--text-muted); width: 18px; height: 18px; }
         .btn-icon { background-color: var(--primary); border: none; border-radius: 8px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: 0.2s;}
         .btn-icon svg { width: 20px; height: 20px; fill: white; }
-        
+
         .kit-toolbar { display: flex; gap: 8px; align-items: center; background: var(--card-bg); padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
         .kit-toolbar select { flex-grow: 1; min-width: 0; padding: 10px; font-size: 14px; font-weight: 600; border: 1px solid var(--border); border-radius: 6px; background-color: var(--bg); text-overflow: ellipsis; }
         .btn-manage { background-color: var(--bg); border: 1px solid var(--border); padding: 10px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
-        
+
         .grid { display: grid; grid-template-columns: 1fr; gap: 15px; padding: 15px; max-width: 1400px; margin: 0 auto; }
         @media (min-width: 768px) { .grid { grid-template-columns: repeat(2, 1fr); } }
         @media (min-width: 1024px) { .grid { grid-template-columns: repeat(3, 1fr); } }
-        
+
         .card { background: var(--card-bg); border-radius: 10px; padding: 14px; border: 1px solid var(--border); display: flex; flex-direction: column; }
         .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
         .item-name { font-weight: 700; font-size: 14px; line-height: 1.3; flex-grow: 1; }
-        
+
         .card-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
         .btn-small { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
         .btn-small svg { width: 16px; height: 16px; fill: var(--text-muted); }
         .btn-small:hover { background: var(--border); }
         .btn-edit:hover { background: #e0f2fe; border-color: #7dd3fc; } .btn-edit:hover svg { fill: #0284c7; }
         .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; } .btn-delete:hover svg { fill: var(--danger); }
-        
+
         .btn-assign { background-color: var(--bg); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
         .barcode-box { background-color: #ffffff; padding: 12px 10px; border-radius: 8px; text-align: center; border: 2px dashed var(--border); margin-top: auto; overflow: hidden; }
         .code-text { font-family: "Courier New", monospace; font-size: 16px; font-weight: 700; margin-top: 8px; letter-spacing: 1px; }
@@ -103,7 +118,18 @@
         .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; outline: none; }
         .form-group input:focus { border-color: var(--primary); }
         .btn-primary { background-color: var(--primary); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: 600; width: 100%; cursor: pointer; }
-        
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-google {
+            width: 100%; padding: 12px; border-radius: 6px; border: 1px solid var(--border);
+            background: #fff; color: #1e293b; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            margin-bottom: 16px; transition: 0.2s;
+        }
+        .btn-google:hover { background: #f8fafc; }
+        .btn-google:disabled { opacity: 0.6; cursor: not-allowed; }
+        .divider-text { text-align: center; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+
         .admin-badge { display: none; background: var(--success); color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 5px; vertical-align: middle; }
         .admin-badge.active { display: inline-block; }
         .manage-list-item { display: flex; justify-content: space-between; padding: 10px; border: 1px solid var(--border); margin-bottom: 8px; border-radius: 6px; align-items: center;}
@@ -129,7 +155,7 @@
                 <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                 <input type="text" id="searchInput" placeholder="Search items or codes..." oninput="renderItems()">
             </div>
-            <button class="btn-icon" onclick="toggleAdmin()" title="Admin Login" style="background: var(--warning);">
+            <button class="btn-icon" id="adminToggleBtn" onclick="toggleAdmin()" title="Admin Login" style="background: var(--warning);">
                 <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             </button>
             <button class="btn-icon" onclick="openAddItemModal()" title="Add New Item">
@@ -148,14 +174,28 @@
 
     <div class="grid" id="itemList"></div>
 
-    <!-- Modals -->
+    <!-- Admin Login Modal -->
     <div id="adminPinModal" class="modal">
         <div class="modal-content">
             <div class="modal-header"><h3>Admin Login</h3><button class="close-btn" onclick="closeModal('adminPinModal')">&times;</button></div>
             <div class="modal-body">
-                <p style="margin-bottom:15px; font-size:14px; color:var(--text-muted);">Enter your PIN to unlock Admin controls.</p>
-                <div class="form-group"><input type="password" id="adminPinInput" placeholder="Enter PIN" onkeypress="handlePinKeyPress(event)"></div>
-                <button class="btn-primary" onclick="verifyAdminPin()">Unlock</button>
+
+                <button id="googleLoginBtn" class="btn-google" onclick="loginWithGoogle()">
+                    <svg width="18" height="18" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    Sign in with Google
+                </button>
+
+                <p class="divider-text">or use email &amp; password</p>
+
+                <div class="form-group"><input type="email" id="adminEmailInput" placeholder="Email" autocomplete="username"></div>
+                <div class="form-group"><input type="password" id="adminPasswordInput" placeholder="Password" autocomplete="current-password" onkeypress="handleLoginKeyPress(event)"></div>
+                <button class="btn-primary" id="loginBtn" onclick="loginAdmin()">Sign In</button>
+                <p id="loginError" style="color: var(--danger); font-size: 13px; margin-top: 10px; display: none;"></p>
             </div>
         </div>
     </div>
@@ -182,7 +222,7 @@
             </div>
         </div>
     </div>
-    
+
     <div id="manageListsModal" class="modal">
         <div class="modal-content">
             <div class="modal-header"><h3>Manage Kits</h3><button class="close-btn" onclick="closeModal('manageListsModal')">&times;</button></div>
@@ -204,7 +244,6 @@
             <div class="modal-body">
                 <p style="margin-bottom:10px; font-size:14px; color:var(--text-muted);">Select a kit to add this item to:</p>
                 <div class="form-group">
-                    <!-- Added onchange to save memory instantly -->
                     <select id="assignListSelect" onchange="localStorage.setItem('lastUsedKitId', this.value)"></select>
                 </div>
                 <button class="btn-primary" onclick="confirmAddToKit()">Add</button>
@@ -214,11 +253,11 @@
 
     <script>
         // --- 1. STATE & DATA ---
-        let masterItems = []; 
-        let customLists = []; 
+        let masterItems = [];
+        let customLists = [];
         let isAdmin = false;
         let itemToAssign = null;
-        const ADMIN_PIN = "1234"; 
+        let currentAdminEmail = null;
 
         // --- 2. TOAST NOTIFICATION SYSTEM ---
         function showToast(message, type = 'info') {
@@ -239,6 +278,25 @@
             const doc = window.doc;
             const onSnapshot = window.onSnapshot;
 
+            // Auth state listener
+            window.onAuthStateChanged(window.auth, (user) => {
+                if (user) {
+                    isAdmin = true;
+                    currentAdminEmail = user.email;
+                    document.getElementById('adminBadge').classList.add('active');
+                    document.getElementById('adminToggleBtn').style.background = 'var(--success)';
+                    showToast(`Signed in as ${user.email}`, 'success');
+                } else {
+                    isAdmin = false;
+                    currentAdminEmail = null;
+                    document.getElementById('adminBadge').classList.remove('active');
+                    document.getElementById('adminToggleBtn').style.background = 'var(--warning)';
+                }
+                renderItems();
+                renderManageListsUI();
+            });
+
+            // Firestore listener
             onSnapshot(doc(db, 'app_data', 'main_state'), (docSnap) => {
                 if (docSnap.exists()) {
                     const data = docSnap.data();
@@ -261,11 +319,11 @@
         });
 
         async function saveToCloud() {
-            if (!isAdmin) return false; 
+            if (!isAdmin) return false;
             try {
-                await window.setDoc(window.doc(window.db, 'app_data', 'main_state'), { 
+                await window.setDoc(window.doc(window.db, 'app_data', 'main_state'), {
                     customLists: customLists,
-                    masterItems: masterItems 
+                    masterItems: masterItems
                 });
                 return true;
             } catch (e) {
@@ -274,35 +332,93 @@
             }
         }
 
-        // --- 4. ADMIN LOGIC ---
+        // --- 4. ADMIN LOGIN / LOGOUT ---
         function toggleAdmin() {
             if (isAdmin) {
-                isAdmin = false;
-                document.getElementById('adminBadge').classList.remove('active');
-                showToast("Admin mode disabled.", "info");
-                renderItems(); 
+                window.signOut(window.auth).then(() => {
+                    showToast("Signed out.", "info");
+                });
             } else {
-                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminEmailInput').value = '';
+                document.getElementById('adminPasswordInput').value = '';
+                document.getElementById('loginError').style.display = 'none';
                 openModal('adminPinModal');
-                setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+                setTimeout(() => document.getElementById('adminEmailInput').focus(), 100);
             }
         }
 
-        function verifyAdminPin() {
-            const enteredPin = document.getElementById('adminPinInput').value;
-            if (enteredPin === ADMIN_PIN) {
-                isAdmin = true;
-                document.getElementById('adminBadge').classList.add('active');
-                showToast("Welcome, Admin!", "success");
+        async function loginWithGoogle() {
+            const errEl = document.getElementById('loginError');
+            const btn = document.getElementById('googleLoginBtn');
+
+            btn.disabled = true;
+            errEl.style.display = 'none';
+
+            try {
+                const provider = new window.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await window.signInWithPopup(window.auth, provider);
                 closeModal('adminPinModal');
-                renderItems(); 
-            } else {
-                showToast("Incorrect PIN. Try again.", "error");
-                document.getElementById('adminPinInput').value = '';
-                document.getElementById('adminPinInput').focus();
+            } catch (e) {
+                let msg = "Google sign-in failed.";
+                if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
+                    msg = "Sign-in cancelled.";
+                } else if (e.code === 'auth/popup-blocked') {
+                    msg = "Popup blocked. Allow popups for this site and try again.";
+                } else if (e.code === 'auth/network-request-failed') {
+                    msg = "Network error. Check your connection.";
+                } else if (e.code === 'auth/unauthorized-domain') {
+                    msg = "This domain is not authorized in Firebase Auth settings.";
+                }
+                errEl.textContent = msg;
+                errEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
             }
         }
-        function handlePinKeyPress(event) { if (event.key === "Enter") verifyAdminPin(); }
+
+        async function loginAdmin() {
+            const email = document.getElementById('adminEmailInput').value.trim();
+            const password = document.getElementById('adminPasswordInput').value;
+            const errEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginBtn');
+
+            if (!email || !password) {
+                errEl.textContent = "Please enter email and password.";
+                errEl.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+            errEl.style.display = 'none';
+
+            try {
+                await window.signInWithEmailAndPassword(window.auth, email, password);
+                closeModal('adminPinModal');
+            } catch (e) {
+                let msg = "Sign in failed.";
+                if (e.code === 'auth/invalid-credential' ||
+                    e.code === 'auth/wrong-password' ||
+                    e.code === 'auth/user-not-found' ||
+                    e.code === 'auth/invalid-email') {
+                    msg = "Invalid email or password.";
+                } else if (e.code === 'auth/too-many-requests') {
+                    msg = "Too many attempts. Try again later.";
+                } else if (e.code === 'auth/network-request-failed') {
+                    msg = "Network error. Check your connection.";
+                }
+                errEl.textContent = msg;
+                errEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sign In";
+            }
+        }
+
+        function handleLoginKeyPress(event) {
+            if (event.key === "Enter") loginAdmin();
+        }
 
         // --- 5. RENDERING ITEMS ---
         function renderItems() {
@@ -327,7 +443,7 @@
                 const svgId = `barcode-${index}`;
                 const card = document.createElement('div');
                 card.className = 'card';
-                
+
                 let actionButtons = '';
                 if (isAdmin) {
                     actionButtons += `
@@ -339,7 +455,7 @@
                         </button>
                     `;
                 }
-                
+
                 if (activeListId === 'ALL') {
                     actionButtons += `<button class="btn-assign" onclick="promptAddToKit('${item.code}')">+ Kit</button>`;
                 }
@@ -358,7 +474,7 @@
 
         // --- 6. CRUD OPERATIONS FOR ITEMS ---
         function openAddItemModal() {
-            if (!isAdmin) return showToast("Admin mode required to add items.", "error");
+            if (!isAdmin) return showToast("Admin login required to add items.", "error");
             document.getElementById('newItemName').value = '';
             document.getElementById('newItemCode').value = '';
             openModal('addItemModal');
@@ -374,16 +490,16 @@
             if (masterItems.some(item => item.code === code)) return showToast("An item with this code already exists!", "error");
 
             masterItems.unshift({ name: name, code: code });
-            
+
             const success = await saveToCloud();
             if (success) {
                 closeModal('addItemModal');
-                document.getElementById('searchInput').value = ''; 
+                document.getElementById('searchInput').value = '';
                 renderItems();
                 showToast("Item added.", "success");
             } else {
                 masterItems.shift();
-                showToast("Failed to save to cloud.", "error");
+                showToast("Failed to save to cloud. Are you signed in as admin?", "error");
             }
         }
 
@@ -394,7 +510,7 @@
             document.getElementById('editOriginalCode').value = item.code;
             document.getElementById('editItemName').value = item.name;
             document.getElementById('editItemCode').value = item.code;
-            
+
             openModal('editItemModal');
         }
 
@@ -478,17 +594,17 @@
         }
 
         async function createNewList() {
-            if (!isAdmin) return showToast("Admin mode required.", "error");
+            if (!isAdmin) return showToast("Admin login required.", "error");
             const name = document.getElementById('newListName').value.trim();
             if (!name) return showToast("Enter a kit name.", "error");
-            
+
             const newList = { id: 'kit_' + Date.now(), name: name, codes: [] };
             customLists.push(newList);
-            
+
             const success = await saveToCloud();
             if (success) {
                 document.getElementById('newListName').value = '';
-                renderListDropdowns(); 
+                renderListDropdowns();
                 showToast("Kit created.", "success");
             } else {
                 customLists.pop();
@@ -510,14 +626,14 @@
         }
 
         async function deleteList(id) {
-            if(!isAdmin) return;
-            if(confirm("Delete this kit from all devices?")) {
+            if (!isAdmin) return;
+            if (confirm("Delete this kit from all devices?")) {
                 const originalKits = [...customLists];
                 customLists = customLists.filter(l => l.id !== id);
-                
+
                 const success = await saveToCloud();
                 if (success) {
-                    renderListDropdowns(); 
+                    renderListDropdowns();
                     renderItems();
                     showToast("Kit deleted.", "info");
                 } else {
@@ -527,22 +643,17 @@
             }
         }
 
-        // --- 8. FIXED KIT SELECTION MEMORY ---
+        // --- 8. ADD TO KIT ---
         function promptAddToKit(code) {
-            if (!isAdmin) return showToast("Admin mode required to modify kits.", "error");
+            if (!isAdmin) return showToast("Admin login required to modify kits.", "error");
             if (customLists.length === 0) return showToast("Admin must create a kit first.", "error");
-            
-            itemToAssign = code; 
+
+            itemToAssign = code;
             openModal('assignKitModal');
             const sel = document.getElementById('assignListSelect');
-            
-            // Get the last used kit
             const lastUsedKitId = localStorage.getItem('lastUsedKitId');
-            
-            // Create a temporary copy of the list
+
             let sortedLists = [...customLists];
-            
-            // If there is a last used kit, move it to the VERY TOP of the list
             if (lastUsedKitId) {
                 const index = sortedLists.findIndex(l => l.id === lastUsedKitId);
                 if (index > -1) {
@@ -551,7 +662,6 @@
                 }
             }
 
-            // Clear the dropdown and rebuild it
             sel.innerHTML = '';
             sortedLists.forEach(list => {
                 const option = document.createElement('option');
@@ -560,27 +670,25 @@
                 sel.appendChild(option);
             });
 
-            // As a final safety measure, force the selection after a tiny delay
             if (lastUsedKitId) {
                 setTimeout(() => { sel.value = lastUsedKitId; }, 50);
             }
         }
 
         async function confirmAddToKit() {
-            if (!isAdmin) return showToast("Admin mode required.", "error");
+            if (!isAdmin) return showToast("Admin login required.", "error");
             const listId = document.getElementById('assignListSelect').value;
             const list = customLists.find(l => l.id === listId);
-            
+
             if (list && !list.codes.includes(itemToAssign)) {
-                list.codes.push(itemToAssign); 
-                
+                list.codes.push(itemToAssign);
+
                 const success = await saveToCloud();
                 if (success) {
-                    // Save this kit as the "last used"
                     localStorage.setItem('lastUsedKitId', listId);
                     showToast("Item added to kit.", "success");
                 } else {
-                    list.codes.pop(); 
+                    list.codes.pop();
                     showToast("Failed to save to kit.", "error");
                 }
             } else if (list) {
